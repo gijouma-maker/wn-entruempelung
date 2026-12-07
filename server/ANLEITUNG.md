@@ -59,3 +59,6 @@ Danach nur noch mit dem eigenen Server arbeiten.
 - **Spracheingabe:** Das Mikrofon nutzt die Spracherkennung des Browsers. Das klappt in Chrome und Edge sowie in Safari auf dem iPhone. In Firefox einfach tippen.
 - **Datenschutz:** Bei der eigenen KI verlassen keine Fotos den Server. Nur wer auf `WN_KI=anthropic` umstellt, braucht einen Auftragsverarbeitungsvertrag mit Anthropic und einen Hinweis in der Datenschutzerklärung. Ich bin kein Anwalt, bitte prüfen lassen.
 - **Schneller mit Grafikkarte:** Die eigene KI kann auch auf einem PC mit Grafikkarte laufen, z. B. im Büro. Dann in `.env` `WN_OLLAMA_URL` auf diesen Rechner setzen. Das muss über eine sichere Verbindung laufen, z. B. per VPN oder Tailscale.
+
+## Mehrere Firmen / Master (optional)
+- Der Server kann mehrere getrennte Bereiche mit einem Master-Zugang führen. Bei WN ist das aus. Einschalten: in `server/app.json` `"mandanten": true` setzen.
