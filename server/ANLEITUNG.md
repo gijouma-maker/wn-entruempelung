@@ -10,7 +10,7 @@ Damit läuft alles ohne Claude-Konto: eigener Login, eine gemeinsame Datenbank f
 | Genauigkeit | gut bei klaren Kassenbons, bei schlechten Fotos öfter nachbessern | sehr gut |
 | Geschwindigkeit ohne Grafikkarte | langsamer (Schätzung: ca. 1–2 Minuten pro Bon) | wenige Sekunden |
 
-Die eigene KI ist **Qwen3-VL** (frei, Open Source) und läuft über **Ollama** direkt auf dem Server. Das Installationsskript wählt die Größe passend zum Arbeitsspeicher:
+Die eigene KI ist **Qwen3-VL** (frei, Open Source) und läuft über **Ollama** direkt auf dem Server. Optional liest zusätzlich **DeepSeek-OCR** (ebenfalls Open Source, lokal, nicht die DeepSeek-API) die Belege zuerst als Text: bei der Installation mit „j“ einschalten oder in `.env` `WN_OCR_MODELL=deepseek-ocr` setzen und `ollama pull deepseek-ocr` ausführen. Das Installationsskript wählt die Größe passend zum Arbeitsspeicher:
 - unter 8 GB RAM: `qwen3-vl:2b`
 - ab 8 GB RAM: `qwen3-vl:4b`
 - ab 16 GB RAM: `qwen3-vl:8b` (am genauesten)
