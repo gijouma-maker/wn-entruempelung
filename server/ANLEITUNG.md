@@ -62,3 +62,7 @@ Danach nur noch mit dem eigenen Server arbeiten.
 
 ## Mehrere Firmen / Master (optional)
 - Der Server kann mehrere getrennte Bereiche mit einem Master-Zugang führen. Bei WN ist das aus. Einschalten: in `server/app.json` `"mandanten": true` setzen.
+
+
+## Automatische Updates
+Der Server schaut alle 30 Minuten bei GitHub nach. Gibt es eine neue Version, holt er sie (`git pull`) und startet sich selbst neu (ein paar Sekunden). Die Apps am Handy merken das und laden von selbst neu – nicht mitten im Tippen. Daten (`data/`, `.env`) werden dabei nicht angefasst. Abschalten: `WN_AUTO_UPDATE=0` in der `.env`; Abstand: `WN_UPDATE_MINUTEN`. `C:\Joum\aktualisieren.cmd` geht weiterhin für ein sofortiges Update.
