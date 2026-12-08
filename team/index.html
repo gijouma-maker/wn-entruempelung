@@ -199,6 +199,20 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 #wnSplash.hide{opacity:0;pointer-events:none}
 @keyframes wnIn{from{opacity:0;transform:scale(.88)}}@keyframes wnUp{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){#wnSplash .sp-tile,#wnSplash .sp-wm,#wnSplash .sp-sl{animation:none}}
+
+/* Unten wie bei JoumHome: schwebende Navigation + Suchleiste mit Mikrofon und KI */
+nav.tabs{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:none!important;border:0!important;padding:0!important;pointer-events:none}
+nav.tabs .in{pointer-events:auto;background:var(--bar);border:1px solid var(--s3);border-radius:999px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.45);grid-auto-columns:minmax(0,1fr)}
+nav.tabs button{min-height:52px;border-radius:999px;font-size:10.5px}
+nav.tabs button[aria-current=page]{background:var(--s3)}
+.wnSbar{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;pointer-events:none}
+.wnSbar.hide{display:none}
+.wnSbar .sin{pointer-events:auto;width:100%;max-width:560px;display:flex;align-items:center;gap:8px;background:var(--bar);border:1px solid var(--s3);border-radius:999px;padding:0 5px 0 14px;height:46px;box-shadow:0 8px 24px rgba(0,0,0,.4);color:var(--mu)}
+.wnSbar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:15px;height:100%;-webkit-appearance:none}
+.wnSbar input::-webkit-search-cancel-button{display:none}
+.wnSbar .sfab{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:0;background:var(--s3);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.wnSbar .sfab svg{width:18px;height:18px}
+main{padding-bottom:190px!important}
 </style>
 <script src="sprache-web.js"></script>
 </head>
@@ -217,6 +231,7 @@ var iv=setInterval(function(){n++;if((typeof st!=="undefined"&&st.loaded)||n>45)
 </div>
 <div class="rolebar hide" id="roleBar" role="group" aria-label="Ansicht wählen"></div></header>
 <main id="main"><div class="empty">App wird geladen …</div></main>
+<div class="wnSbar hide" id="wnSbar"><div class="sin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="wnSq" type="search" placeholder="Suchen: Auftrag, Kunde, Beleg, Funktion …" autocomplete="off" enterkeyhint="search" aria-label="Suchen"><button type="button" class="sfab" data-act="voice" aria-label="Sprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="sfab" data-act="voiceKi" aria-label="KI-Assistent"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM18 13l.9 2.1L21 16l-2.1.9L18 19l-.9-2.1L15 16l2.1-.9z"/></svg></button></div></div>
 <nav class="tabs hide" id="nav"><div class="in" id="navIn"></div></nav>
 <div class="backdrop" id="bd"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -322,7 +337,7 @@ function tabsFor(r){
   return[];
 }
 function renderNav(){
-  const t=tabsFor(st.role);$("#nav").classList.toggle("hide",!t.length);
+  const t=tabsFor(st.role);$("#nav").classList.toggle("hide",!t.length);const sb=$("#wnSbar");if(sb)sb.classList.toggle("hide",!t.length||st.role==="kunde");
   const neu=list("tickets").filter(x=>x.status==="Neu").length;
   $("#navIn").innerHTML=t.map(([k,l])=>`<button data-act="tab" data-tab="${k}" ${st.tab===k?'aria-current="page"':""}>${svg(k)}${l}${k==="tickets"&&neu&&isChef()?`<span class="badge">${neu}</span>`:""}</button>`).join("");
 }
@@ -1372,7 +1387,7 @@ function designSheet(){
 function renderRole(){const b=$("#roleBar");if(!b||b.classList.contains("hide"))return;b.innerHTML=`<div class="in">${[["chef","Chef","Alles: Tickets, Finanzen, Team"],["mitarbeiter","Mitarbeiter","Aufträge, Zeit, Urlaub"],["kunde","Kunde","Startseite und Anfrage"]].map(([v,l,d])=>`<button data-act="setRole" data-v="${v}" aria-pressed="${st.role===v}" title="${d}">${l}</button>`).join("")}</div>`}
 function renderActs(){renderRole();
   const kunde=st.role==="kunde",a=$("#acts");if(!a)return;
-  a.innerHTML=`${!kunde?`<button class="rbtn" data-act="suche" aria-label="Suchen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="rbtn" data-act="uiLang" aria-label="Sprache">${window.WN_FLAG?window.WN_FLAG(uiLang(),24):uiLang().toUpperCase()}</button>`:""}${!kunde&&st.sample?`<button class="rbtn" data-act="voice" aria-label="Sprachassistent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:""}${kunde?`<button class="rbtn" data-act="klangs" aria-label="${esc(tr("language"))}: ${esc(kLang().name)}">${window.WN_FLAG?window.WN_FLAG(st.k.lang,24):"DE"}</button>`:""}
+  a.innerHTML=`${!kunde?`<button class="rbtn" data-act="uiLang" aria-label="Sprache">${window.WN_FLAG?window.WN_FLAG(uiLang(),24):uiLang().toUpperCase()}</button>`:""}${!kunde&&st.sample?``:""}${kunde?`<button class="rbtn" data-act="klangs" aria-label="${esc(tr("language"))}: ${esc(kLang().name)}">${window.WN_FLAG?window.WN_FLAG(st.k.lang,24):"DE"}</button>`:""}
   <button class="rbtn" data-act="kdesign" aria-label="${esc(kunde?tr("designTitle"):"Design")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21v-4a4 4 0 1 1 4 4h-4"/><path d="M21 3a16 16 0 0 0 -12.8 10.2"/><path d="M21 3a16 16 0 0 1 -10.2 12.8"/><path d="M10.6 9a9 9 0 0 1 4.4 4.4"/></svg></button>
   ${window.JH&&window.JH.kontoPanel?`<button class="rbtn" aria-label="Mein Zugang" title="Mein Zugang" onclick="JH.kontoPanel(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></button>`:""}
   ${kunde?`<button class="rbtn" id="readBtn" data-act="kread" aria-pressed="${speaking}" aria-label="${esc(tr("readAloud"))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>`:""}`;
@@ -1737,12 +1752,13 @@ function problemCard(id,t){const p=t.problem;if(!p||!p.offen)return"";
   return `<div class="note" style="border-color:#f59e0b;background:rgba(245,158,11,.12)"><b>⚠ ${esc(p.grund)}</b>${p.text?`<div>${esc(p.text)}</div>`:""}<div class="small">${esc(fDT(p.t))}${p.von?" · "+esc(nameOf(p.von)):""}</div>${isChef()?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="problemOk" data-id="${esc(id)}">Erledigt / geklärt</button></div>`:""}</div>`}
 
 /* ---------- Sprachassistent mit KI ---------- */
-function voiceOpen(){
+function voiceOpen(ohneMic){
   openSheet(`<div class="spread"><h2>Sprachassistent</h2><button class="btn sm" data-act="close">Schließen</button></div>
   <p class="small" style="margin:0">Einfach sagen, was zu tun ist – z. B. „Neuer Auftrag Frau Meyer, Nordhorn Bahnhofstraße 5, Keller ca. 15 Kubik, Donnerstag 10 Uhr“, „Notiz zu 1012: Kunde will die Küche behalten“, „Auftrag 1012 ist erledigt“ oder „Wie viel Umsatz haben wir diesen Monat?“</p>
   ${st.dict?`<button class="btn pri big" id="vcMic" data-act="vcMic">🎤 Sprechen</button>`:`<div class="small">Tipp: Tippen Sie ins Feld und benutzen Sie das Mikrofon auf der Handy-Tastatur.</div>`}
   <div class="field"><textarea id="vcT" style="min-height:110px" placeholder="Gesprochener oder getippter Text …"></textarea></div>
   <button class="btn big" data-act="vcGo">Mit KI ausführen</button><div id="vcOut"></div>`);
+  if(ohneMic){setTimeout(()=>$("#vcT")?.focus(),80);return}
   if(st.dict&&!st.dictOn)setTimeout(()=>{const b=$("#vcMic");if(b)vcMic(b)},250); // wie bei JoumHome: sofort zuhören
 }
 async function vcMic(btn){
@@ -2471,12 +2487,13 @@ function sRun(q){
   box.innerHTML=(h||`<div class="small" style="padding:8px 2px">Nichts gefunden für „${esc(q)}“.</div>`)+(st.sample?`<button class="btn" style="margin-top:10px;width:100%" data-act="sKi">„${esc(q.slice(0,40))}“ die KI fragen</button>`:"");
   box.querySelectorAll("[data-si]").forEach(b=>b.onclick=()=>{const r=S_RES[+b.dataset.si];closeSheet();try{r.run()}catch(e){console.error(e)}});
 }
-function openSuche(){
+document.addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("wnSq");if(!q)return;const auf=()=>{const v=q.value;q.value="";q.blur();openSuche(v)};q.addEventListener("focus",auf);q.addEventListener("click",auf)});
+function openSuche(pre){
   openSheet(`<div class="spread"><h2>Suchen</h2><button class="btn sm" data-act="close">Schließen</button></div>
   <div class="field"><input id="sq" type="search" placeholder="z. B. 1012, Meyer, Nordhorn, Aral, 45,90, Kasse …" autocomplete="off" enterkeyhint="search"></div><div id="sres"></div>`);
   const q=$("#sq");let t=null;q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>sRun(q.value),120)});
   q.addEventListener("keydown",e=>{if(e.key==="Enter"&&S_RES[0]){e.preventDefault();const r=S_RES[0];closeSheet();r.run()}});
-  sRun("");setTimeout(()=>q.focus(),60);
+  if(pre)q.value=pre;sRun(q.value||"");setTimeout(()=>q.focus(),60);
 }
 
 /* ---------- Sprachen für Chef & Mitarbeiter ---------- */
@@ -2575,6 +2592,7 @@ async function neuAct(a,el,id){
     case"problemGo":await problemGo(id);return true;
     case"problemOk":{const t=st.data.tickets[id];await logT(id,"Problem geklärt: "+(t.problem?.grund||""),{problem:{...t.problem,offen:false,geklaert:nowIso()}});toast("Erledigt");openTicket(id);return true}
     case"voice":voiceOpen();return true;
+    case"voiceKi":voiceOpen(true);return true;
     case"suche":openSuche();return true;
     case"uiLang":uiLangSheet();return true;
     case"uiSetLang":await uiSetLang(el.dataset.id);return true;
