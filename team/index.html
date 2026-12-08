@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="wn-konto" content="knopf">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WN Entrümpelung · Aufträge</title>
 <meta name="theme-color" content="#0B0D11">
@@ -110,6 +111,7 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .qb.main svg{color:var(--onAcc)}
 .acts{display:flex;gap:6px;flex:none}
 .rbtn{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--s1);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none}
+@media(max-width:460px){.top{gap:8px;padding:12px 10px}.acts{gap:4px}.rbtn{width:36px;height:36px}.rbtn svg{width:18px;height:18px}}
 .rbtn[aria-pressed=true]{background:var(--accBg);color:var(--accL);border-color:var(--acc)}
 .rbtn svg:not([width="20"]){border-radius:3px}
 @media(max-width:420px){.top .t{display:none}}
@@ -1350,6 +1352,7 @@ function renderActs(){renderRole();
   const kunde=st.role==="kunde",a=$("#acts");if(!a)return;
   a.innerHTML=`${!kunde?`<button class="rbtn" data-act="suche" aria-label="Suchen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="rbtn" data-act="uiLang" aria-label="Sprache">${window.WN_FLAG?window.WN_FLAG(uiLang(),24):uiLang().toUpperCase()}</button>`:""}${!kunde&&st.sample?`<button class="rbtn" data-act="voice" aria-label="Sprachassistent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:""}${kunde?`<button class="rbtn" data-act="klangs" aria-label="${esc(tr("language"))}: ${esc(kLang().name)}">${window.WN_FLAG?window.WN_FLAG(st.k.lang,24):"DE"}</button>`:""}
   <button class="rbtn" data-act="kdesign" aria-label="${esc(kunde?tr("designTitle"):"Design")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21v-4a4 4 0 1 1 4 4h-4"/><path d="M21 3a16 16 0 0 0 -12.8 10.2"/><path d="M21 3a16 16 0 0 1 -10.2 12.8"/><path d="M10.6 9a9 9 0 0 1 4.4 4.4"/></svg></button>
+  ${window.JH&&window.JH.kontoPanel?`<button class="rbtn" aria-label="Mein Zugang" title="Mein Zugang" onclick="JH.kontoPanel(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></button>`:""}
   ${kunde?`<button class="rbtn" id="readBtn" data-act="kread" aria-pressed="${speaking}" aria-label="${esc(tr("readAloud"))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>`:""}`;
 }
 
