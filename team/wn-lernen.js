@@ -6,9 +6,20 @@ const LN=x=>String(x||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").
 const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const D=s=>{const[y,m,d]=String(s||"").slice(0,10).split("-");return d?`${d}.${m}.${y}`:String(s||"")};
 const N=x=>{if(x==null||x==="")return null;const v=+String(x).replace(/\s/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",",".");return isFinite(v)?v:null};
-let L=null;
+let L=null,B=null;
+window.lernBspTxt=({kasse,haendler}={})=>{try{const b=B?.b||{};let l=null;
+  if(kasse)for(const v of Object.values(b)){const x=v.filter(e=>e.k&&e.k===kasse);if(x.length){l=x;break}}
+  if(!l&&haendler){const d=daten();l=b[LN(d.n?.[LN(haendler)]||haendler)]||null}
+  if(!l||!l.length)return"";
+  return `Geprüfte Beispiele früherer Belege aus demselben Geschäft (vom Chef korrigiert – Aufbau, Schreibweise, Kategorie und privat/betrieblich genau so übernehmen, Beträge aber vom aktuellen Foto lesen):\n${l.slice(-2).map(e=>JSON.stringify(e.j)).join("\n")}\n\n`}catch(e){return""}};
+async function bspMerken(ki,d){const hk=LN(d.haendler);if(!hk||!Array.isArray(d.positionen)||!d.positionen.length)return;
+  const j={haendler:d.haendler,gesamt:d.gesamt??d.brutto,positionen:d.positionen.slice(0,25).map(p=>({text:p.text,brutto:p.brutto,mwst_satz:p.satz,kategorie:p.kategorie,...(p.privat?{privat:true}:{})}))};
+  const x=JSON.parse(JSON.stringify(B||{b:{}}));x.b=x.b||{};const l=(x.b[hk]||[]).concat([{k:ki.kasse||"",j}]).slice(-3);delete x.b[hk];x.b[hk]=l;
+  const e=Object.entries(x.b);if(e.length>80)x.b=Object.fromEntries(e.slice(-80));B=x;try{localStorage.setItem("wn_lernbsp",JSON.stringify(x))}catch(e){}
+  try{await st.db.doc("einstellungen/lernbsp").set(x)}catch(e){}}
+try{B=JSON.parse(localStorage.getItem("wn_lernbsp")||"null")}catch(e){}
 function daten(){if(L)return L;try{const l=JSON.parse(localStorage.getItem("wn_lernen")||"null");if(l)return l}catch(e){}return{e:[],n:{},k:{}}}
-const warte=setInterval(()=>{try{if(typeof st!=="undefined"&&st&&st.db){clearInterval(warte);st.db.doc("einstellungen/lernen").onSnapshot(s=>{if(s.exists)L=s.data()},()=>{})}}catch(e){}},700);
+const warte=setInterval(()=>{try{if(typeof st!=="undefined"&&st&&st.db){clearInterval(warte);st.db.doc("einstellungen/lernen").onSnapshot(s=>{if(s.exists)L=s.data()},()=>{});st.db.doc("einstellungen/lernbsp").onSnapshot(s=>{if(s.exists)B=s.data()},()=>{})}}catch(e){}},700);
 window.lernSnap=()=>{const o={};for(const[k,id]of Object.entries(F)){const el=document.getElementById(id);if(el)o[k]=String(el.value??"").trim()}return o};
 const gleich=(k,a,b)=>k==="brutto"?Math.abs((N(a)??0)-(N(b)??0))<0.01:String(a??"").trim().toLowerCase()===String(b??"").trim().toLowerCase();
 window.lernMerken=async(ki,d)=>{
@@ -21,6 +32,7 @@ window.lernMerken=async(ki,d)=>{
   x.ok=(x.ok||0)+(neu.length?0:1);x.korr=(x.korr||0)+(neu.length?1:0);L=x;
   try{localStorage.setItem("wn_lernen",JSON.stringify(x))}catch(e){}
   try{await st.db.doc("einstellungen/lernen").set(x)}catch(e){}
+  bspMerken(ki,d).catch(()=>{});
   if(neu.length&&window.toast)toast(`🧠 Gemerkt: ${neu.map(n=>FN[n.feld]).join(", ")}`);
 };
 window.lernAnwenden=v=>{try{const x=daten(),k=LN(v&&v.haendler);if(k&&x.n?.[k])v.haendler=x.n[k]}catch(e){}};
@@ -69,6 +81,7 @@ window.WNL={
     openSheet(`<div class="spread"><h2>Lern-Speicher</h2><button class="btn sm" data-act="close">Schließen</button></div>
     <div class="small">Die KI lernt nicht von selbst – jede Korrektur wird hier gemerkt und beim nächsten Bon mitgegeben. Alles bleibt auf deinem Server.</div>
     ${q?`<div class="card"><div class="spread"><b>Trefferquote</b><b>${Math.round((x.ok||0)/q*100)} %</b></div><div class="small">${x.ok||0} ohne Korrektur · ${x.korr||0} mit Korrektur</div></div>`:""}
+    ${(()=>{const t=Object.values(st.data.belege||{}).filter(b=>b.kiGeprueft&&b.bildId).length,z=300;return `<div class="card"><div class="spread"><b>Trainings-Beispiele</b><b>${t} / ${z}</b></div><div class="small">Jeder geprüfte Beleg (Foto + richtiges Ergebnis) wird gesammelt. Ab ca. ${z} kann die eigene KI damit nachtrainiert werden.</div><div style="height:6px;border-radius:3px;background:rgba(128,128,128,.25);margin-top:8px"><div style="height:6px;border-radius:3px;background:#2563eb;width:${Math.min(100,t/z*100)}%"></div></div></div>`})()}
     ${r.length?`<h3>Händler-Regeln</h3>${r.slice(0,30).map(h=>`<div class="card"><div class="spread"><b>${E(h.name)}</b><span class="small">${E(h.kategorie)}</span></div><div class="small">${h.n}× so gespeichert</div></div>`).join("")}`:""}
     <h3>Letzte Korrekturen</h3>${e.length?e.slice(0,40).map(k=>`<div class="card"><div class="spread"><b>${E(k.h||"–")}</b><span class="small">${FN[k.feld]||k.feld}</span></div><div class="small">KI: ${E(k.ki)} → richtig: ${E(k.ok)} · ${D(k.t)}</div></div>`).join(""):`<div class="small">Noch keine Korrekturen.</div>`}
     <div class="row" style="margin-top:12px"><button class="btn pri" data-act="lernExport">Liste exportieren (für Claude)</button>${e.length||r.length?`<button class="btn" data-act="lernLeeren">Leeren</button>`:""}</div>`)},

@@ -2424,7 +2424,16 @@ function belegZuoHtml(r,ticketId){
 async function wnBelegLesen(files,imgs){
   let qr=null;if(window.bonQr){for(const f of files.slice(0,4)){qr=await Promise.race([window.bonQr(f).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),3000))]);if(qr&&qr.gesamt>0)break;qr=null}}
     const qrHint=qr?`WICHTIG – laut QR-Code der Kasse (exakt): Gesamtsumme ${qr.gesamt.toFixed(2)} €${Object.entries(qr.saetze).map(([k,b])=>`, davon zum Steuersatz ${k} %: ${(+b).toFixed(2)} €`).join("")}, Datum ${qr.datum||"?"}. Die Summe der Positionen muss dazu passen; Lebensmittel/Süßigkeiten (meist 7 %) sind fast immer privat.\n\n`:"";
-    const res=await aiJson(qrHint+(window.lernTxt?lernTxt():"")+BELEG_PROMPT2(),imgs.slice(0,4));
+    const aiImgs=window.bonAufbereiten?await Promise.all(imgs.slice(0,4).map(b=>window.bonAufbereiten(b))):imgs.slice(0,4); // nur für die KI
+    const bsp=h=>window.lernBspTxt?lernBspTxt({kasse:qr?.kasse,haendler:h}):"";
+    let res=await aiJson(qrHint+(window.lernTxt?lernTxt():"")+bsp()+BELEG_PROMPT2(),aiImgs);
+    try{const v=res.v||{},ges=qr?qr.gesamt:num(v.gesamt),c=window.bonSummeDiff?bonSummeDiff(v.positionen,ges,"brutto"):null;
+      if(!res.err&&c&&c.diff>0.05){
+        const r2=await aiJson(`KONTROLLE – ZWEITER DURCHGANG: Beim ersten Lesen ergaben die Positionen zusammen ${c.summe.toFixed(2)} €, die Summe des Bons ist aber ${(+ges).toFixed(2)} €. Lies jede Zeile noch einmal sehr genau (Menge × Preis, Rabatte, Pfand, verwechselte Ziffern 3/8, 1/7, 5/6, 0/9) und gib das korrigierte JSON zurück.\n\n`+qrHint+(window.lernTxt?lernTxt():"")+bsp(v.haendler)+BELEG_PROMPT2(),aiImgs);
+        const c2=r2.v?bonSummeDiff(r2.v.positionen,qr?qr.gesamt:num(r2.v.gesamt),"brutto"):null;
+        if(!r2.err&&c2&&c2.diff<c.diff){res=r2;toast(`2. Durchgang: ${c2.diff<=0.05?"Summe stimmt jetzt":"Abweichung "+c2.diff.toFixed(2)+" €"}`)}
+        else toast(`Positionen weichen ${c.diff.toFixed(2)} € von der Summe ab – bitte prüfen`)}}catch(x){}
+    if(res)res.qrKasse=qr?.kasse||"";
     if(qr&&res.v){const alt=num(res.v.gesamt);res.v.gesamt=qr.gesamt;if(qr.datum)res.v.datum=qr.datum;toast(`✓ QR-Code: ${eur(qr.gesamt)}${alt!=null&&Math.abs(alt-qr.gesamt)>0.01?" (korrigiert)":""}`)}
   return res;
 }
@@ -2453,12 +2462,12 @@ async function scan(ticketId,opt={}){
     $("#zuo").innerHTML=belegZuoHtml(r,ticketId);
     kiOk=true;const np=ps.filter(p=>p.privat),nu=ps.filter(p=>p.unsicher).length;
     $("#kiSt").innerHTML=`<span>${!ps.length&&!r.gesamt?"Nichts erkannt – bitte selbst ausfüllen.":np.length&&np.length===ps.length?"Alles auf dem Bon wirkt privat – bitte prüfen, ob das eine Betriebsausgabe ist.":np.length?`✓ <b style="color:#f59e0b">${np.length} private Position${np.length>1?"en":""} aussortiert (− ${eur(np.reduce((s,p)=>s+p.brutto,0))})</b>${nu?`, ${nu} bitte prüfen`:""}.`:`✓ Beleg ausgelesen${nu?` – ${nu} Position${nu>1?"en":""} bitte prüfen`:""}.`}</span>`;
-    st.kiSnap=window.lernSnap?lernSnap():null;if(window.lernKat)lernKat(r);
+    st.kiSnap=window.lernSnap?lernSnap():null;if(st.kiSnap){st.kiSnap.kasse=res.qrKasse||"";st.kiSnap.roh=r}if(window.lernKat)lernKat(r);
   })();
   $("#bGo").onclick=async()=>{const d=readBelegPos(readBeleg());if(!d.brutto&&!d.privat){toast("Bitte Betrag eintragen");return}if(istFest(d.datum)){toast("Dieser Monat ist festgeschrieben – bitte Datum prüfen oder im aktuellen Monat erfassen");return}
     $("#bGo").disabled=true;$("#bGo").textContent="Wird gespeichert …";
     try{const ids=[];for(const b of imgs)ids.push(await upload(b));
-      await save("belege",null,{...d,bildId:ids[0],bildIds:ids,ki:kiOk,von:st.me,erstellt:nowIso(),...(kiR?.miete?{miete:kiR.mietArt||true}:{})});
+      await save("belege",null,{...d,bildId:ids[0],bildIds:ids,ki:kiOk,von:st.me,erstellt:nowIso(),...(kiR?{kiRoh:JSON.stringify(kiR).slice(0,8000),kiGeprueft:true}:{}),...(kiR?.miete?{miete:kiR.mietArt||true}:{})});
       await posLearn(st.belegPos);
       if(window.lernMerken&&st.kiSnap)lernMerken(st.kiSnap,d).catch(()=>{});st.kiSnap=null;
       if(d.ticketId&&kiR&&(kiR.entsorgung||DEPO_RE_WN.test(`${d.haendler} ${d.notiz}`))){const t=st.data.tickets[d.ticketId];if(t)await logT(d.ticketId,`Entsorgung (Beleg): ${d.haendler} ${eur(d.brutto)}`,{entsorgung:[...(t.entsorgung||[]),{datum:d.datum,anlage:d.haendler,land:/NL/.test(d.haendler||"")||Number(d.mwstSatz)===21?"NL":"DE",art:"Sperrmüll / Mischabfall",kosten:d.brutto,fotoId:ids[0],t:nowIso(),von:st.me,ausBeleg:true}]})}
