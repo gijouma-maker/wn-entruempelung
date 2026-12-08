@@ -1,0 +1,81 @@
+/* WN: Lern-Speicher + Stapel-Scan für Belege (wie JoumHome)
+   Korrekturen am KI-Ergebnis → einstellungen/lernen → beim nächsten Bon als Regel mitgegeben. */
+(function(){
+const F={haendler:"b_h",kategorie:"b_k",datum:"b_d",brutto:"b_b"}, FN={haendler:"Händler",kategorie:"Kategorie",datum:"Datum",brutto:"Betrag"};
+const LN=x=>String(x||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g," ").trim().split(" ").slice(0,2).join(" ");
+const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const D=s=>{const[y,m,d]=String(s||"").slice(0,10).split("-");return d?`${d}.${m}.${y}`:String(s||"")};
+const N=x=>{if(x==null||x==="")return null;const v=+String(x).replace(/\s/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",",".");return isFinite(v)?v:null};
+let L=null;
+function daten(){if(L)return L;try{const l=JSON.parse(localStorage.getItem("wn_lernen")||"null");if(l)return l}catch(e){}return{e:[],n:{},k:{}}}
+const warte=setInterval(()=>{try{if(typeof st!=="undefined"&&st&&st.db){clearInterval(warte);st.db.doc("einstellungen/lernen").onSnapshot(s=>{if(s.exists)L=s.data()},()=>{})}}catch(e){}},700);
+window.lernSnap=()=>{const o={};for(const[k,id]of Object.entries(F)){const el=document.getElementById(id);if(el)o[k]=String(el.value??"").trim()}return o};
+const gleich=(k,a,b)=>k==="brutto"?Math.abs((N(a)??0)-(N(b)??0))<0.01:String(a??"").trim().toLowerCase()===String(b??"").trim().toLowerCase();
+window.lernMerken=async(ki,d)=>{
+  const x=JSON.parse(JSON.stringify(daten()));x.e=x.e||[];x.n=x.n||{};x.k=x.k||{};
+  const t=new Date().toISOString(),neu=[];
+  for(const k of Object.keys(F)){if(!(k in ki))continue;const ok=d[k];if(ok==null)continue;if(!gleich(k,ki[k],ok))neu.push({t,h:d.haendler||"",feld:k,ki:ki[k]??"",ok})}
+  if(ki.haendler&&d.haendler&&!gleich("haendler",ki.haendler,d.haendler))x.n[LN(ki.haendler)]=d.haendler;
+  const hk=LN(d.haendler);if(hk&&d.kategorie){const a=x.k[hk]||{n:0};x.k[hk]={name:d.haendler,kategorie:d.kategorie,n:(a.kategorie===d.kategorie?a.n:0)+1}}
+  x.e=x.e.concat(neu).slice(-300);x.n=Object.fromEntries(Object.entries(x.n).slice(-150));x.k=Object.fromEntries(Object.entries(x.k).slice(-200));
+  x.ok=(x.ok||0)+(neu.length?0:1);x.korr=(x.korr||0)+(neu.length?1:0);L=x;
+  try{localStorage.setItem("wn_lernen",JSON.stringify(x))}catch(e){}
+  try{await st.db.doc("einstellungen/lernen").set(x)}catch(e){}
+  if(neu.length&&window.toast)toast(`🧠 Gemerkt: ${neu.map(n=>FN[n.feld]).join(", ")}`);
+};
+window.lernAnwenden=v=>{try{const x=daten(),k=LN(v&&v.haendler);if(k&&x.n?.[k])v.haendler=x.n[k]}catch(e){}};
+window.lernKat=v=>{try{const r=daten().k?.[LN(v&&v.haendler)],el=document.getElementById("b_k");if(r&&r.n>=2&&el&&[...el.options].some(o=>o.value===r.kategorie))el.value=r.kategorie;if(typeof st!=="undefined"&&st.kiSnap&&el)st.kiSnap.kategorie=el.value}catch(e){}};
+window.lernTxt=()=>{try{const x=daten(),t=[];
+  Object.entries(x.n||{}).slice(-25).forEach(([a,b])=>t.push(`Händler „${a}“ heißt richtig „${b}“`));
+  Object.values(x.k||{}).filter(r=>r.n>=2).slice(-25).forEach(r=>t.push(`Belege von „${r.name}“ = Kategorie „${r.kategorie}“`));
+  (x.e||[]).filter(e=>e.feld==="brutto").slice(-5).forEach(e=>t.push(`Betrag einmal falsch gelesen: ${e.ki} statt richtig ${e.ok} – Ziffern auf Thermopapier (3/8, 1/7, 5/6, 0/9) genau prüfen, Positionen nachrechnen`));
+  const nd=(x.e||[]).filter(e=>e.feld==="datum").length;if(nd)t.push(`Datum wurde ${nd}× korrigiert – steht meist oben oder unten neben der Uhrzeit`);
+  return t.length?`Frühere Korrekturen (daraus lernen, genau so übernehmen): ${t.join("; ")}.\n\n`:""}catch(e){return""}};
+
+/* ---------- Stapel ---------- */
+function idb(){return new Promise((ok,no)=>{const q=indexedDB.open("wn-stapel",1);q.onupgradeneeded=()=>q.result.createObjectStore("f");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function iSet(v){const d=await idb();await new Promise(ok=>{const t=d.transaction("f","readwrite");t.objectStore("f").put(v,"stapel");t.oncomplete=ok;t.onerror=ok})}
+async function iGet(){const d=await idb();return new Promise(ok=>{const q=d.transaction("f").objectStore("f").get("stapel");q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}
+const S={items:[],laeuft:false,geladen:false};
+const TX={warten:"⏳ wartet",lesen:"🔍 KI liest …",bereit:"✓ bereit",fehler:"⚠ nicht lesbar",gespeichert:"💾 gespeichert",uebersprungen:"✕ übersprungen"};
+const offen=()=>S.items.filter(i=>!["gespeichert","uebersprungen"].includes(i.status));
+async function sichern(){try{await iSet(offen().map(i=>({id:i.id,file:i.file})))}catch(e){}}
+async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(x&&x.file&&!S.items.some(i=>i.id===x.id))S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
+const eurX=x=>window.eur?eur(x):(+x||0).toFixed(2)+" €";
+function box(){const z=s=>S.items.filter(i=>i.status===s).length;
+  return `<div class="card"><div class="spread"><b>${S.items.length} Bons im Stapel</b><span class="small">${z("bereit")} bereit</span></div><div class="small">${z("warten")+z("lesen")} warten auf die KI · ${z("gespeichert")} gespeichert${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}</div></div>
+  <button class="btn pri big" data-act="stapelPruefen" ${z("bereit")?"":"disabled"}>Nächsten prüfen & speichern</button>
+  ${offen().slice(0,60).map(i=>{const v=i.pre?.res?.v;return `<div class="card"><div class="spread"><b>Bon ${S.items.indexOf(i)+1}${v?.haendler?` · ${E(v.haendler)}`:""}</b><span class="small">${TX[i.status]}</span></div>${v?`<div class="small">${v.gesamt!=null?eurX(v.gesamt):""} ${v.datum?D(v.datum):""}</div>`:""}<div class="row"><button class="btn sm" data-act="stapelSkip" data-id="${i.id}">Überspringen</button>${i.status==="bereit"||i.status==="fehler"?`<button class="btn sm" data-act="stapelEinzeln" data-id="${i.id}">Öffnen</button>`:""}</div></div>`}).join("")}`}
+function neu(){const b=document.getElementById("stapelBox");if(b)b.innerHTML=box()}
+async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
+  try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";neu();
+    try{const imgs=[await compress(it.file,1600)];const res=await wnBelegLesen([it.file],imgs);it.pre={imgs,res};it.status=res?.err?"fehler":"bereit"}catch(e){it.status="fehler"}neu()}}
+  finally{S.laeuft=false}
+  const b=S.items.filter(i=>i.status==="bereit").length;if(b&&!document.getElementById("stapelBox"))toast(`Stapel: ${b} Bons fertig gelesen – bitte prüfen`)}
+function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapelOpen(),400);return}
+  scan("",{files:[it.file],pre:it.status==="bereit"?it.pre:null,afterSave:async()=>{it.status="gespeichert";it.pre=null;await sichern();oeffne(S.items.find(i=>i.status==="bereit"))}})}
+window.WNL={
+  stapelOpen:async()=>{await laden();
+    openSheet(`<div class="spread"><h2>Viele Bons auf einmal</h2><button class="btn sm" data-act="close">Schließen</button></div>
+    <div class="small" style="margin-bottom:8px">Bons vorher mit der Handy-Kamera fotografieren (ein Bon pro Foto, QR-Code mit drauf), hier alle auf einmal auswählen – bis zu 200. Die KI liest sie nacheinander im Hintergrund, du prüfst jeden kurz und speicherst. Jede Korrektur landet im Lern-Speicher.</div>
+    <label class="btn big" style="display:block;text-align:center">📷 Fotos auswählen<input id="stapelIn" type="file" accept="image/*" multiple hidden></label>
+    <div id="stapelBox">${box()}</div>`);
+    const inp=document.getElementById("stapelIn");if(inp)inp.onchange=async()=>{const fs=[...inp.files].slice(0,200);fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();neu();toast(`${fs.length} Bons im Stapel – KI liest …`);arbeiten()};
+    if(S.items.some(i=>i.status==="warten"))arbeiten()},
+  stapelPruefen:()=>oeffne(S.items.find(i=>i.status==="bereit")),
+  stapelEinzeln:d=>oeffne(S.items.find(i=>i.id===d.id)),
+  stapelSkip:async d=>{const it=S.items.find(i=>i.id===d.id);if(it){it.status="uebersprungen";it.pre=null;await sichern();neu()}},
+  lernOpen:()=>{const x=daten(),e=(x.e||[]).slice().reverse(),r=Object.values(x.k||{}).sort((a,b)=>b.n-a.n),q=(x.ok||0)+(x.korr||0);
+    openSheet(`<div class="spread"><h2>Lern-Speicher</h2><button class="btn sm" data-act="close">Schließen</button></div>
+    <div class="small">Die KI lernt nicht von selbst – jede Korrektur wird hier gemerkt und beim nächsten Bon mitgegeben. Alles bleibt auf deinem Server.</div>
+    ${q?`<div class="card"><div class="spread"><b>Trefferquote</b><b>${Math.round((x.ok||0)/q*100)} %</b></div><div class="small">${x.ok||0} ohne Korrektur · ${x.korr||0} mit Korrektur</div></div>`:""}
+    ${r.length?`<h3>Händler-Regeln</h3>${r.slice(0,30).map(h=>`<div class="card"><div class="spread"><b>${E(h.name)}</b><span class="small">${E(h.kategorie)}</span></div><div class="small">${h.n}× so gespeichert</div></div>`).join("")}`:""}
+    <h3>Letzte Korrekturen</h3>${e.length?e.slice(0,40).map(k=>`<div class="card"><div class="spread"><b>${E(k.h||"–")}</b><span class="small">${FN[k.feld]||k.feld}</span></div><div class="small">KI: ${E(k.ki)} → richtig: ${E(k.ok)} · ${D(k.t)}</div></div>`).join(""):`<div class="small">Noch keine Korrekturen.</div>`}
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="lernExport">Liste exportieren (für Claude)</button>${e.length||r.length?`<button class="btn" data-act="lernLeeren">Leeren</button>`:""}</div>`)},
+  lernExport:()=>{const x=daten(),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+    const csv="﻿Zeit;Händler;Feld;KI las;Richtig\n"+(x.e||[]).map(k=>[k.t,k.h,FN[k.feld]||k.feld,k.ki,k.ok].map(q).join(";")).join("\n")+"\n\nHändler;Kategorie;Anzahl\n"+Object.values(x.k||{}).map(h=>[h.name,h.kategorie,h.n].map(q).join(";")).join("\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`WN-KI-Lernliste_${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)},
+  lernLeeren:async()=>{if(!confirm("Lern-Speicher wirklich leeren?"))return;L={e:[],n:{},k:{}};try{localStorage.removeItem("wn_lernen");await st.db.doc("einstellungen/lernen").set(L)}catch(e){}toast("Lern-Speicher geleert");WNL.lernOpen()}
+};
+setTimeout(async()=>{try{await laden();if(S.items.length){toast(`${S.items.length} Bons im Stapel – KI liest weiter`);arbeiten()}}catch(e){}},5000);
+})();

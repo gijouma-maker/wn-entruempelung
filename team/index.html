@@ -216,6 +216,7 @@ main{padding-bottom:190px!important}
 </style>
 <script src="sprache-web.js"></script>
 <script src="bon-qr.js" defer></script>
+<script src="wn-lernen.js" defer></script>
 </head>
 <body>
 <div id="wnSplash" aria-hidden="true"><div class="sp-hi" id="wnSpHi"></div><div class="sp-tile"><svg viewBox="170 50 700 300" aria-hidden="true"><path style="fill:var(--logoAcc)" d="M470,330 C300,352 160,322 178,250 C192,200 258,170 330,160 C252,192 214,238 230,278 C250,318 352,330 470,330 Z"/><path style="fill:var(--logo)" d="M540,130 V88 H564 V144"/><polyline points="228,172 420,60 612,172" style="fill:none;stroke:var(--logo)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect style="fill:var(--logo)" x="404" y="98" width="13" height="13"/><rect style="fill:var(--logo)" x="420" y="98" width="13" height="13"/><rect style="fill:var(--logo)" x="404" y="114" width="13" height="13"/><rect style="fill:var(--logo)" x="420" y="114" width="13" height="13"/><text style="fill:var(--logo)" x="420" y="318" text-anchor="middle" font-family="Montserrat,Arial Black,sans-serif" font-weight="900" font-size="190" letter-spacing="-8">WN</text><rect style="fill:var(--logo)" x="604" y="178" width="158" height="122" rx="6"/><path style="fill:var(--logo)" d="M766,212 H818 L854,256 V300 H766 Z"/><circle cx="646" cy="304" r="22" style="fill:var(--bg);stroke:var(--logo)" stroke-width="7"/><circle cx="814" cy="304" r="22" style="fill:var(--bg);stroke:var(--logo)" stroke-width="7"/></svg></div><div class="sp-wm"><i></i>WN ENTRÜMPELUNG<i></i></div><div class="sp-sl">ZUVERLÄSSIG · DISKRET · BESENREIN</div><div class="sp-bot" id="wnSpBot"></div></div>
@@ -374,6 +375,7 @@ function vStart(){
     <button class="qb" data-act="fromAd">${svg("link")}Aus Anzeige übernehmen</button>
     <button class="qb" data-act="fromWa">${svg("tickets")}Aus Kunden-Anfrage</button>
     <button class="qb" data-act="scan">${svg("cam")}Beleg fotografieren</button>
+    <button class="qb" data-act="stapelOpen">${svg("cam")}Viele Bons auf einmal</button>
     <button class="qb" data-act="voice">${svg("tickets")}Sprachassistent (KI)</button>
     <button class="qb" data-act="suche">${svg("tickets")}Suchen</button>
     <button class="qb" data-act="tab" data-tab="geld">${svg("geld")}Steuerberater-Export</button>
@@ -1068,6 +1070,7 @@ function vBelege(){
   bs.sort((a,b)=>String(b.datum).localeCompare(a.datum));
   const ym=today().slice(0,7),sum=bs.filter(b=>!b.storniert&&String(b.datum).startsWith(ym)).reduce((a,b)=>a+(Number(b.brutto)||0),0);
   return `<button class="btn pri big" data-act="scan">${svg("cam").replace("<svg","<svg width=20 height=20")} Beleg fotografieren – KI liest ihn aus</button>
+  <div class="row" style="margin:6px 0"><button class="btn" data-act="stapelOpen">Viele Bons auf einmal</button><button class="btn" data-act="lernOpen">Lern-Speicher der KI</button></div>
   <div class="small">Tanken, Werkzeug, Deponie, Material … Foto machen, die KI erkennt Händler, Datum, Betrag, MwSt und Kategorie. Sie prüfen und speichern.</div>
   <div class="spread"><h2>${isChef()?"Alle Belege":"Meine Belege"}</h2><span class="small">Diesen Monat: ${eur(sum)}</span></div>
   <div class="list">${bs.length?bs.map(bItem).join(""):`<div class="empty">Noch keine Belege.</div>`}</div>`;
@@ -2417,10 +2420,18 @@ function belegZuoHtml(r,ticketId){
   return `<div class="card" id="zuoBox" style="background:var(--s2);display:flex;flex-direction:column;gap:6px"><b>${miete?esc(r.mietArt||"Fahrzeug-/Gerätemiete")+" erkannt":ents?"Entsorgung erkannt":"Passt zu einem Auftrag?"}</b>
    <div class="small">${vor?`Die KI meint: gehört zu Auftrag <b>#${esc(vor.nr)}</b> ${esc(vor.titel||vor.leistung||"")}${r.ticketGrund?" – "+esc(r.ticketGrund):""}. Bitte unten bei „Zu Auftrag“ prüfen.`:"Bitte unten bei „Zu Auftrag“ den passenden Auftrag wählen – dann zählt der Beleg in der Nachkalkulation."}${ents?" Die Entsorgung wird zusätzlich als Nachweis beim Auftrag eingetragen.":""}</div></div>`;
 }
-async function scan(ticketId){
-  const files=await scanPages({multi:true,title:"Beleg scannen",tip:"Kassenbon oder Rechnung fotografieren – lange Bons in mehreren Teilen. Die KI liest jede Position, sortiert Privates (z. B. Zigaretten, Kaugummi) aus und ordnet den Beleg dem Auftrag zu."});
+/* Beleg lesen (QR-Code + KI) – auch für den Stapel */
+async function wnBelegLesen(files,imgs){
+  let qr=null;if(window.bonQr){for(const f of files.slice(0,4)){qr=await Promise.race([window.bonQr(f).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),3000))]);if(qr&&qr.gesamt>0)break;qr=null}}
+    const qrHint=qr?`WICHTIG – laut QR-Code der Kasse (exakt): Gesamtsumme ${qr.gesamt.toFixed(2)} €${Object.entries(qr.saetze).map(([k,b])=>`, davon zum Steuersatz ${k} %: ${(+b).toFixed(2)} €`).join("")}, Datum ${qr.datum||"?"}. Die Summe der Positionen muss dazu passen; Lebensmittel/Süßigkeiten (meist 7 %) sind fast immer privat.\n\n`:"";
+    const res=await aiJson(qrHint+(window.lernTxt?lernTxt():"")+BELEG_PROMPT2(),imgs.slice(0,4));
+    if(qr&&res.v){const alt=num(res.v.gesamt);res.v.gesamt=qr.gesamt;if(qr.datum)res.v.datum=qr.datum;toast(`✓ QR-Code: ${eur(qr.gesamt)}${alt!=null&&Math.abs(alt-qr.gesamt)>0.01?" (korrigiert)":""}`)}
+  return res;
+}
+async function scan(ticketId,opt={}){
+  const files=opt.files||await scanPages({multi:true,title:"Beleg scannen",tip:"Kassenbon oder Rechnung fotografieren – lange Bons in mehreren Teilen. Die KI liest jede Position, sortiert Privates (z. B. Zigaretten, Kaugummi) aus und ordnet den Beleg dem Auftrag zu."});
   if(!files.length)return;
-  const imgs=await Promise.all(files.map(f=>compress(f,1600)));
+  const imgs=opt.pre?.imgs||await Promise.all(files.map(f=>compress(f,1600)));
   openSheet(`<div class="spread"><h2>Beleg erfassen</h2><button class="btn sm" data-act="close">Abbrechen</button></div>
   <div class="gallery">${imgs.map((b,i)=>`<div class="g"><img src="${URL.createObjectURL(b)}" alt="Seite ${i+1}"></div>`).join("")}</div>
   <div id="kiSt" class="ai"><span class="spin"></span><span>KI liest den Beleg und prüft jede Position …</span></div>
@@ -2429,12 +2440,9 @@ async function scan(ticketId){
   const sync=()=>{const b=num($("#b_b").value),s=num($("#b_s").value)||0;if(b!=null)$("#b_m").value=mwstOf(b,s)};
   $("#b_b").oninput=sync;$("#b_s").onchange=sync;st.belegPos=null;
   let kiOk=false,kiR=null;
-  (async()=>{let qr=null;if(window.bonQr){for(const f of files.slice(0,4)){qr=await Promise.race([window.bonQr(f).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),3000))]);if(qr&&qr.gesamt>0)break;qr=null}}
-    const qrHint=qr?`WICHTIG – laut QR-Code der Kasse (exakt): Gesamtsumme ${qr.gesamt.toFixed(2)} €${Object.entries(qr.saetze).map(([k,b])=>`, davon zum Steuersatz ${k} %: ${(+b).toFixed(2)} €`).join("")}, Datum ${qr.datum||"?"}. Die Summe der Positionen muss dazu passen; Lebensmittel/Süßigkeiten (meist 7 %) sind fast immer privat.\n\n`:"";
-    const res=await aiJson(qrHint+BELEG_PROMPT2(),imgs.slice(0,4));
-    if(qr&&res.v){const alt=num(res.v.gesamt);res.v.gesamt=qr.gesamt;if(qr.datum)res.v.datum=qr.datum;toast(`✓ QR-Code: ${eur(qr.gesamt)}${alt!=null&&Math.abs(alt-qr.gesamt)>0.01?" (korrigiert)":""}`)}
+  (async()=>{const res=opt.pre?.res||await wnBelegLesen(files,imgs);
     if(res.err){$("#kiSt").innerHTML=`<span>${esc(res.err)}</span>`;return}
-    const r=res.v||{};kiR=r;const rules=belegRegeln();
+    const r=res.v||{};kiR=r;if(window.lernAnwenden)lernAnwenden(r);const rules=belegRegeln();
     if(r.datum)$("#b_d").value=r.datum;if(r.haendler)$("#b_h").value=r.haendler;if(r.notiz)$("#b_n").value=r.notiz;
     const ps=(Array.isArray(r.positionen)?r.positionen:[]).filter(x=>x&&(x.text||x.brutto)).map(x=>({text:String(x.text||"Artikel").slice(0,80),brutto:r2(x.brutto),satz:Number(x.mwst_satz)||0,kategorie:KAT.includes(x.kategorie)?x.kategorie:"Sonstiges",privat:!!x.privat,unsicher:!x.privat&&!!x.unsicher,grund:x.privat?String(x.grund||"").slice(0,80):""}));
     ps.forEach(p=>{const k=rules[posKey(p.text)];if(k){p.privat=k==="p";p.unsicher=false;if(p.privat&&!p.grund)p.grund="wie beim letzten Mal"}});
@@ -2445,15 +2453,17 @@ async function scan(ticketId){
     $("#zuo").innerHTML=belegZuoHtml(r,ticketId);
     kiOk=true;const np=ps.filter(p=>p.privat),nu=ps.filter(p=>p.unsicher).length;
     $("#kiSt").innerHTML=`<span>${!ps.length&&!r.gesamt?"Nichts erkannt – bitte selbst ausfüllen.":np.length&&np.length===ps.length?"Alles auf dem Bon wirkt privat – bitte prüfen, ob das eine Betriebsausgabe ist.":np.length?`✓ <b style="color:#f59e0b">${np.length} private Position${np.length>1?"en":""} aussortiert (− ${eur(np.reduce((s,p)=>s+p.brutto,0))})</b>${nu?`, ${nu} bitte prüfen`:""}.`:`✓ Beleg ausgelesen${nu?` – ${nu} Position${nu>1?"en":""} bitte prüfen`:""}.`}</span>`;
+    st.kiSnap=window.lernSnap?lernSnap():null;if(window.lernKat)lernKat(r);
   })();
   $("#bGo").onclick=async()=>{const d=readBelegPos(readBeleg());if(!d.brutto&&!d.privat){toast("Bitte Betrag eintragen");return}if(istFest(d.datum)){toast("Dieser Monat ist festgeschrieben – bitte Datum prüfen oder im aktuellen Monat erfassen");return}
     $("#bGo").disabled=true;$("#bGo").textContent="Wird gespeichert …";
     try{const ids=[];for(const b of imgs)ids.push(await upload(b));
       await save("belege",null,{...d,bildId:ids[0],bildIds:ids,ki:kiOk,von:st.me,erstellt:nowIso(),...(kiR?.miete?{miete:kiR.mietArt||true}:{})});
       await posLearn(st.belegPos);
+      if(window.lernMerken&&st.kiSnap)lernMerken(st.kiSnap,d).catch(()=>{});st.kiSnap=null;
       if(d.ticketId&&kiR&&(kiR.entsorgung||DEPO_RE_WN.test(`${d.haendler} ${d.notiz}`))){const t=st.data.tickets[d.ticketId];if(t)await logT(d.ticketId,`Entsorgung (Beleg): ${d.haendler} ${eur(d.brutto)}`,{entsorgung:[...(t.entsorgung||[]),{datum:d.datum,anlage:d.haendler,land:/NL/.test(d.haendler||"")||Number(d.mwstSatz)===21?"NL":"DE",art:"Sperrmüll / Mischabfall",kosten:d.brutto,fotoId:ids[0],t:nowIso(),von:st.me,ausBeleg:true}]})}
       else if(d.ticketId)await logT(d.ticketId,`Beleg zugeordnet: ${d.haendler||d.kategorie} ${eur(d.brutto)}`);
-      toast("Beleg gespeichert");closeSheet();
+      toast("Beleg gespeichert");closeSheet();if(opt.afterSave)setTimeout(opt.afterSave,500);
     }catch(e){toast(e.message||"Fehler beim Speichern");$("#bGo").disabled=false;$("#bGo").textContent="Beleg speichern"}};
 }
 
@@ -2745,6 +2755,7 @@ document.addEventListener("click",async e=>{
     case"addNote":{const v=$("#noteIn").value.trim();if(v){await logT(id,"Notiz: "+v);toast("Notiz gespeichert")}break}
     case"delTicket":if(el.dataset.sure){await st.db.collection("tickets").doc(id).delete();closeSheet();toast("Ticket gelöscht")}else{el.dataset.sure="1";el.textContent="Wirklich löschen?"}break;
     case"scan":await scan(el.dataset.ticket||"");break;
+    case"stapelOpen":case"stapelPruefen":case"stapelEinzeln":case"stapelSkip":case"lernOpen":case"lernExport":case"lernLeeren":if(window.WNL&&WNL[el.dataset.act])await WNL[el.dataset.act](el.dataset);break;
     case"editBeleg":editBeleg(id);break;
     case"saveBeleg":{const d=readBelegPos(readBeleg()),alt=st.data.belege[id]||{};if(alt.storniert||istFest(alt.datum)||istFest(d.datum)){toast("Festgeschriebener Zeitraum – keine Änderung möglich");break}
       const felder=Object.keys(d).filter(k=>JSON.stringify(d[k])!==JSON.stringify(alt[k]));if(!felder.length){toast("Keine Änderung");break}
