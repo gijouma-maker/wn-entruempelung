@@ -1776,6 +1776,9 @@ async function vcMic(btn){
 function vcSag(t){try{if(t&&window.__webTts)window.__webTts.speak(String(t).slice(0,600),{language:document.documentElement.lang||"de"}).catch(()=>{})}catch(e){}}
 // Schnell & ohne KI: hinführen und einfache Fragen (wie bei JoumHome)
 function vcSchnell(txt){
+  const im=String(txt).match(/^\s*(ich (hab|habe) (da )?(mal )?(eine|ne) idee|idee|neue idee|vorschlag)\s*[:,.-]?\s*([\s\S]*)$/i);
+  if(im&&window.JH&&window.JH.ideeStill){const r=(im[6]||"").trim();if(r.length<4){vcSag("Erzähl mir deine Idee.");return true}
+    window.JH.ideeStill(r).then(()=>{$("#vcOut").innerHTML=`<div class="card">💡 Danke! Deine Idee ist beim Chef angekommen.</div>`;vcSag("Danke! Deine Idee ist angekommen.")}).catch(()=>toast("Ging nicht"));return true}
   const t=txt.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss");
   const hin=/\b(zeig|fuehr|geh|oeffne|bring|wechsel|zu den|zur|zum)\b/.test(t)||t.split(/\s+/).length<=3;
   const Z=[[/zugaenge|benutzer|passwort|zugang/, "zugaenge","Ich öffne die Zugänge."],[/tickets?|auftraege|auftrag(s)?liste/,"tickets","Hier sind die Tickets."],[/belege?|quittung/,"belege","Hier sind die Belege."],[/finanzen|geld|kasse|buchhaltung/,"geld","Hier sind die Finanzen."],[/team|mitarbeiter|firma/,"team","Hier ist das Team."],[/startseite|start$|anfang/,"start","Startseite."]];
