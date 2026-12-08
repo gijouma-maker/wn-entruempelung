@@ -186,6 +186,7 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .scan-strip .sp span{position:absolute;left:6px;bottom:6px;background:#fff;color:#000;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:600}
 .scan-cam{min-height:64px;font-size:16px;gap:10px;justify-content:center;display:flex;align-items:center;width:100%}
 </style>
+<script src="sprache-web.js"></script>
 </head>
 <body>
 <header><div class="top">
@@ -1333,7 +1334,7 @@ function readPage(){
   if(!("speechSynthesis" in window)){toast("Vorlesen wird von diesem Browser nicht unterstützt");return}
   const txt=($("#title").textContent+". "+$("#main").innerText).replace(/\s+\n/g,"\n").slice(0,4000);
   const u=new SpeechSynthesisUtterance(txt);u.lang=kLang().locale;
-  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.slice(0,2)===st.k.lang);if(vs[0])u.voice=vs[0];
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.slice(0,2)===st.k.lang);let sv=null;try{sv=window.__webTts&&window.__webTts.stimme?window.__webTts.stimme(u.lang,localStorage.getItem("joum_stimme")||"buttery"):null}catch(e){}if(sv||vs[0])u.voice=sv||vs[0];
   u.onend=u.onerror=()=>stopSpeak();speaking=true;$("#readBtn")?.setAttribute("aria-pressed","true");speechSynthesis.speak(u);
 }
 /* Designs */
