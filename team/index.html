@@ -1743,6 +1743,7 @@ function voiceOpen(){
   ${st.dict?`<button class="btn pri big" id="vcMic" data-act="vcMic">🎤 Sprechen</button>`:`<div class="small">Tipp: Tippen Sie ins Feld und benutzen Sie das Mikrofon auf der Handy-Tastatur.</div>`}
   <div class="field"><textarea id="vcT" style="min-height:110px" placeholder="Gesprochener oder getippter Text …"></textarea></div>
   <button class="btn big" data-act="vcGo">Mit KI ausführen</button><div id="vcOut"></div>`);
+  if(st.dict&&!st.dictOn)setTimeout(()=>{const b=$("#vcMic");if(b)vcMic(b)},250); // wie bei JoumHome: sofort zuhören
 }
 async function vcMic(btn){
   const d=st.dict;if(!d)return;
@@ -1756,8 +1757,24 @@ async function vcMic(btn){
   st.dictBase=base;
   p.catch(e=>{st.dictOn=false;btn.textContent="🎤 Sprechen";toast(e&&e.code==="not_granted"?"Mikrofon nicht erlaubt – bitte tippen":"Mikrofon nicht verfügbar – bitte tippen")});
 }
+function vcSag(t){try{if(t&&window.__webTts)window.__webTts.speak(String(t).slice(0,600),{language:document.documentElement.lang||"de"}).catch(()=>{})}catch(e){}}
+// Schnell & ohne KI: hinführen und einfache Fragen (wie bei JoumHome)
+function vcSchnell(txt){
+  const t=txt.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss");
+  const hin=/\b(zeig|fuehr|geh|oeffne|bring|wechsel|zu den|zur|zum)\b/.test(t)||t.split(/\s+/).length<=3;
+  const Z=[[/zugaenge|benutzer|passwort|zugang/, "zugaenge","Ich öffne die Zugänge."],[/tickets?|auftraege|auftrag(s)?liste/,"tickets","Hier sind die Tickets."],[/belege?|quittung/,"belege","Hier sind die Belege."],[/finanzen|geld|kasse|buchhaltung/,"geld","Hier sind die Finanzen."],[/team|mitarbeiter|firma/,"team","Hier ist das Team."],[/startseite|start$|anfang/,"start","Startseite."]];
+  if(hin&&!/\b(neu|neuer|neues|notiz|erledigt|status|problem)\b/.test(t)){for(const [re,z,msg] of Z){if(re.test(t)){
+    if(z==="zugaenge"){if(window.__wnServer){location.href="/zugaenge";return true}continue}
+    if(z!=="geld"||isChef()){closeSheet();st.tab=z;render();toast(msg);vcSag(msg);return true}}}}
+  if(isChef()&&/(umsatz|einnahmen|ausgaben|gewinn)/.test(t)){const vor=/letzten monat|vormonat/.test(t),d=new Date();if(vor)d.setMonth(d.getMonth()-1);
+    const ym=d.toISOString().slice(0,7),m=monthSum(ym),nm=d.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+    const a=`Im ${nm}: Einnahmen ${eur(m.ein)}, Ausgaben ${eur(m.aus)}, bleibt ${eur(m.ein-m.aus)}.`.replace(/\u00a0/g," ");
+    $("#vcOut").innerHTML=`<div class="card"><div>${esc(a)}</div></div>`;vcSag(a);return true}
+  return false;
+}
 async function vcGo(){
   const txt=$("#vcT")?.value.trim();if(!txt){toast("Bitte etwas sagen oder tippen");return}
+  if(vcSchnell(txt))return;
   $("#vcOut").innerHTML=`<div class="ai"><span class="spin"></span>KI versteht …</div>`;
   const chef=isChef(),ym=today().slice(0,7),ms=monthSum(ym);
   const tk=list("tickets").filter(t=>chef||(t.zugewiesen||[]).includes(st.me)).sort((a,b)=>b.nr-a.nr).slice(0,40).map(t=>`#${t.nr} | ${t.titel||t.leistung||""} | ${t.kunde?.name||""} | ${t.kunde?.ort||""} | ${t.status}${t.termin?" | Termin "+t.termin:""}`).join("\n");
@@ -1771,7 +1788,7 @@ Gesagt wurde (kann Erkennungsfehler enthalten): """${txt.slice(0,2000)}"""
 Antworte NUR mit JSON:
 {"aktion":"${chef?"ticket_neu|":""}notiz|status|problem|frage|unklar","ticket_nr":0,"status":"","text":"bereinigter Notiz-/Problemtext","problem_grund":"eins aus ${PROBLEME.join("|")}","ticket":{"titel":"","leistung":"","kunde_name":"","tel":"","ort":"","adresse":"","termin":"YYYY-MM-DDTHH:MM oder leer","angebot":0,"beschreibung":""},"antwort":"kurze Antwort auf Deutsch an den Nutzer"}
 Relative Tage (morgen, Donnerstag) in ein Datum umrechnen. ticket_nr nur aus der Liste. Bei Fragen nur mit den Daten oben antworten.`);
-    if(!r)throw new Error("Keine Antwort");vcShow(r);
+    if(!r)throw new Error("Keine Antwort");vcShow(r);try{const o=$("#vcOut");if(o){const c=o.cloneNode(true);c.querySelectorAll("button").forEach(b=>b.remove());vcSag(c.innerText.trim())}}catch(e){}
   }catch(e){$("#vcOut").innerHTML=`<div class="note">KI nicht verfügbar (${esc(e.message||e.code||"Fehler")}).</div>`}
 }
 function vcShow(r){
