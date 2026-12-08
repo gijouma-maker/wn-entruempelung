@@ -258,7 +258,7 @@ const MONATE=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov"
 
 /* ---------- Zustand ---------- */
 const st={db:null,assets:null,sample:null,dl:null,user:null,me:null,realRole:"kunde",role:"kunde",
-  data:{tickets:{},belege:{},einnahmen:{},personen:{},team:{},profil:{},vertraege:{},vbest:{},zeiten:{},urlaub:{},urlaubok:{},status:{},krank:{}},openMa:null,maTab:"vertrag",firma:{},names:{},
+  data:{anlagen:{},tickets:{},belege:{},einnahmen:{},personen:{},team:{},profil:{},vertraege:{},vbest:{},zeiten:{},urlaub:{},urlaubok:{},status:{},krank:{}},openMa:null,maTab:"vertrag",firma:{},names:{},
   tab:"start",tf:"offen",year:String(new Date().getFullYear()),loaded:false,slow:false,openTicket:null};
 
 /* ---------- Helfer ---------- */
@@ -1111,7 +1111,7 @@ async function scanAlt(ticketId){
   st.belegPos=null;
   $("#bGo").onclick=async()=>{const d=readBelegPos(readBeleg());if(!d.brutto&&!d.privat){toast("Bitte Betrag eintragen");return}if(istFest(d.datum)){toast("Dieser Monat ist festgeschrieben – bitte Datum prüfen oder im aktuellen Monat erfassen");return}
     $("#bGo").disabled=true;$("#bGo").textContent="Wird gespeichert …";
-    try{const aid=await upload(small);await save("belege",null,{...d,bildId:aid,ki:kiOk,von:st.me,erstellt:nowIso()});
+    try{const aid=await upload(small);const nbid=await save("belege",null,{...d,bildId:aid,ki:kiOk,von:st.me,erstellt:nowIso()});if(isChef())setTimeout(()=>wgNachScan(nbid,d),700);
       if(d.ticketId)await logT(d.ticketId,`Beleg: ${d.haendler||d.kategorie} ${eur(d.brutto)}`);
       toast("Beleg gespeichert");closeSheet();if(d.ticketId)openTicket(d.ticketId)}
     catch(e){toast(e.message||"Speichern fehlgeschlagen");$("#bGo").disabled=false;$("#bGo").textContent="Beleg speichern"}};
@@ -1141,7 +1141,8 @@ function vGeld(){
   const kats=Object.entries(d.kat).sort((a,b)=>b[1]-a[1]);
   return `${mahnCard()}${festCard()}<div class="spread"><select class="rolesw" data-act="year">${years.map(x=>`<option${x===y?" selected":""}>${x}</option>`).join("")}</select><button class="btn sm" data-act="addEin">+ Einnahme ohne Ticket</button></div>
   <div class="kpis"><div class="kpi"><b>${eur(T.ein)}</b><span>Einnahmen brutto</span></div><div class="kpi"><b>${eur(T.aus)}</b><span>Ausgaben brutto</span></div>
-  <div class="kpi"><b>${eur((T.ein-T.einU)-(T.aus-T.ausV))}</b><span>Ergebnis netto</span></div><div class="kpi"><b>${eur(T.einU-T.ausV)}</b><span>USt − Vorsteuer</span></div></div>
+  <div class="kpi"><b>${eur((T.ein-T.einU)-(T.aus-T.ausV)+wgKorrektur(y))}</b><span>Ergebnis netto${wgKorrektur(y)?" (mit Abschreibung)":""}</span></div><div class="kpi"><b>${eur(T.einU-T.ausV)}</b><span>USt − Vorsteuer</span></div></div>
+${wgKarte(y)}
   <div class="card"><h3>Steuerberater-Export</h3><p class="small">Alle Einnahmen und Ausgaben als CSV-Datei (öffnet in Excel, für DATEV-Import vom Steuerberater geeignet). Die Belegfotos sehen Sie und Ihr Steuerberater über den Link in jeder Zeile, wenn Sie ihm die App freigeben.</p>
    <div class="row"><select class="rolesw" id="exM"><option value="">Ganzes Jahr ${esc(y)}</option>${MONATE.map((n,i)=>`<option value="${pad(i+1)}">${n} ${esc(y)}</option>`).join("")}</select><button class="btn pri" data-act="export">CSV herunterladen</button><button class="btn" data-act="stbPdf">Übersicht als PDF</button><button class="btn" data-act="exportCopy">Als Text kopieren</button></div>
    <p class="small" style="margin:8px 0 0">Getrennt für den Steuerberater: Konto-Vorschlag (SKR03), MwSt-Sätze je Bon einzeln, private Artikel (Zigaretten, Snacks …) als eigene Zeile, Einnahmen mit Rechnungsnummer und Arbeits-/Fahrtkosten-Anteil.</p></div>
@@ -1161,7 +1162,7 @@ function csv(){
   const nr=x=>x.ticketId&&st.data.tickets[x.ticketId]?"#"+st.data.tickets[x.ticketId].nr:"";
   list("einnahmen").filter(x=>String(x.datum).startsWith(pre)).forEach(x=>rows.push([fD(x.datum),"Einnahme",x.beschreibung,"Erlöse",kontoErloes(x.mwstSatz),n(x.brutto),x.mwstSatz??"",n(x.mwst),n((+x.brutto||0)-(+x.mwst||0)),x.zahlart,nr(x),x.rechnungNr||"",x.anteile?n(x.anteile.arbeit35a):"",x.anteile?n(x.anteile.entsorgung):"",x.anteile?n(x.anteile.material):"","",nameOf(x.von)]));
   aktiv("belege").filter(x=>String(x.datum).startsWith(pre)).forEach(x=>{
-    const txt=[x.haendler,x.notiz].filter(Boolean).join(" – "),link=x.bildId?base+blob(x.bildId):"";
+    const wgx=wgAlle().filter(g=>g.belegId===(x._id||x.id));const txt=[x.haendler,x.notiz].filter(Boolean).join(" – ")+(wgx.length?" · ENTHÄLT ANLAGEGUT: "+wgx.map(g=>`${g.name} ${eur(g.netto)} netto (${wgGwg(g)?"GWG":"AfA "+g.nd+" J."})`).join(", ")+" – siehe Anlagenverzeichnis":""),link=x.bildId?base+blob(x.bildId):"";
     belegSplits(x).forEach(sp=>{if(sp.brutto)rows.push([fD(x.datum),"Ausgabe",txt+(x.positionen?.length?` (${x.positionen.filter(p=>!p.privat&&p.kategorie===sp.kategorie&&Number(p.satz)===Number(sp.satz)).map(p=>p.text).join(", ").slice(0,120)})`:""),sp.kategorie,SKR[sp.kategorie]||"4900",n(sp.brutto),sp.satz,n(sp.mwst),n(sp.brutto-sp.mwst),x.zahlart,nr(x),"","","","",link,nameOf(x.von)])});
     if(+x.privat)rows.push([fD(x.datum),/Firm|Überweisung/.test(x.zahlart||"")?"Privatentnahme":"Privat (nicht erstattet)",txt+" – privat: "+(x.positionen||[]).filter(p=>p.privat).map(p=>p.text).join(", ").slice(0,120),"Privat",/Firm|Überweisung/.test(x.zahlart||"")?KONTO_PRIVAT:"",n(x.privat),"","","",x.zahlart,nr(x),"","","","",link,nameOf(x.von)]);
   });
@@ -2561,7 +2562,7 @@ async function uiLoadShared(code){if(!st.db||code==="de")return;try{await new Pr
 
 
 /* ---------- Umzug auf eigenen Server: alle Daten exportieren ---------- */
-const EXPORT_COLS=["tickets","belege","einnahmen","personen","einstellungen","team","urlaub","urlaubok","status","profil","vbest","zeiten","krank","vertraege"];
+const EXPORT_COLS=["anlagen","tickets","belege","einnahmen","personen","einstellungen","team","urlaub","urlaubok","status","profil","vbest","zeiten","krank","vertraege"];
 function colOnce(c){return new Promise(ok=>{let fertig=false,un=null;const ende=o=>{if(fertig)return;fertig=true;ok(o);setTimeout(()=>{try{typeof un==="function"&&un()}catch(e){}},0)};
   try{un=st.db.collection(c).onSnapshot(s=>{const o={};s.docs.forEach(d=>{o[d.id]=d.data()});ende(o)},()=>ende({}))}catch(e){ende({})}setTimeout(()=>ende({}),15000)})}
 function idKand(v,k,set){if(typeof v==="string"){if(/id|foto|bild|logo|datei|scan|sig|unterschr|anhang|doc|pdf|nachweis/i.test(k||"")&&/^[A-Za-z0-9_-]{4,120}$/.test(v)&&!/^\d+$/.test(v))set.add(v);return}
@@ -2591,6 +2592,8 @@ async function neuAct(a,el,id){
     case"angebotPdf":await angebotPdf(id);return true;
     case"rechnungPdf":await rechnungPdf(id);return true;
     case"stbPdf":await stbPdf();return true;
+    case"wgCsv":wgCsv();return true;
+    case"wgDefekt":await wgDefekt(el.dataset.id);return true;
     case"problem":problemDialog(id);return true;
     case"problemGo":await problemGo(id);return true;
     case"problemOk":{const t=st.data.tickets[id];await logT(id,"Problem geklärt: "+(t.problem?.grund||""),{problem:{...t.problem,offen:false,geklaert:nowIso()}});toast("Erledigt");openTicket(id);return true}
@@ -2781,6 +2784,7 @@ render();
   if(!db||st.realRole==="kunde"){render();return}
   const timer=setTimeout(()=>{st.slow=true;render()},10000);
   const pending=new Set(["tickets","belege","einnahmen","personen"]);
+  if(owner)db.collection("anlagen").onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),_id:d.id}});st.data.anlagen=o;render()},()=>{});
   for(const c of pending){
     db.collection(c).onSnapshot(snap=>{
       const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),_id:d.id}});st.data[c]=o;
@@ -2803,6 +2807,47 @@ async function resolveNames(){
   const need=[...ids].filter(i=>i&&!st.names[i]);if(!need.length)return;
   try{const ps=await st.user.profiles(need);let ch=false;for(const i of need){const n=ps?.[i]?.name;if(n){st.names[i]=n;ch=true}}if(ch)render()}catch(e){}
 }
+
+/* ---------- Anlagen & Geräte (Bohrmaschine, Säge, Leiter …) – eigene Steuer (Betrieb, EÜR) ----------
+   WN rechnet NETTO: bis 800 € netto je Gerät = GWG, im Kaufjahr voll Aufwand; darüber AfA nach AfA-Tabelle monatsgenau.
+   Die Vorsteuer bleibt wie gewohnt im Kaufmonat. Kaputt/Abgang: Restbuchwert im Jahr des Abgangs. Keine Steuerberatung. */
+const WG_ND=[[/bohrhammer|kombihammer|stemmhammer|meißelhammer/i,7,"Bohrhammer"],[/bohrmaschine|schlagbohr|bohrschrauber|akkuschrauber|schrauber/i,8,"Bohrmaschine"],[/kreissäge|tauchsäge|kappsäge|gehrungssäge|stichsäge|säbelsäge|kettensäge|\bsäge\b/i,8,"Säge"],[/winkelschleifer|flex|schleifer|exzenter/i,8,"Schleifgerät"],[/hochdruckreiniger/i,8,"Hochdruckreiniger"],[/sackkarre|treppensteiger|möbelroller|transportroller|hubwagen|rollbrett/i,8,"Transporthilfe"],[/nass.?trocken.?sauger|industriesauger|bausauger|staubsauger/i,8,"Sauger"],[/leiter|gerüst/i,8,"Leiter/Gerüst"],[/kompressor/i,8,"Kompressor"],[/anhänger/i,11,"Anhänger"],[/rasenmäher|motorsense|freischneider|heckenschere|laubbläser/i,9,"Gartengerät"],[/oberfräse|fräse|hobel|multitool|heißluft|heissluft|tacker/i,8,"Elektrowerkzeug"],[/laser|entfernungsmesser|messgerät/i,8,"Messgerät"],[/werkbank|werkzeugkoffer|werkzeugset|werkzeugwagen/i,8,"Werkzeug"]];
+function wgTyp(t){for(const[re,nd,typ]of WG_ND)if(re.test(String(t||"")))return{nd,typ};return null}
+function wgAlle(){return Object.entries(st.data.anlagen||{}).map(([id,g])=>({...g,_id:id})).sort((a,b)=>String(b.datum).localeCompare(String(a.datum)))}
+function wgBasis(g){return r2((+g.netto||0)*((g.anteil==null?100:+g.anteil)/100))}
+function wgGwg(g){return(+g.netto||0)<=800.004}
+function wgJahr(g,y){y=+y;const b=wgBasis(g);if(!(b>0)||!g.datum)return 0;const kj=+String(g.datum).slice(0,4),km=+String(g.datum).slice(5,7)||1;
+  if(wgGwg(g))return y===kj?b:0;
+  const nd=Math.max(1,+g.nd||8),pm=b/(nd*12),s0=kj*12+km-1,e0=s0+nd*12-1,dj=g.defekt?+String(g.defekt).slice(0,4):null;
+  const bis=yy=>{const e=Math.min(e0,yy*12+11);return e<s0?0:(e-s0+1)*pm};
+  if(dj&&y>dj)return 0;if(dj&&y===dj)return r2(b-bis(y-1));return r2(Math.min(b,bis(y))-Math.min(b,bis(y-1)))}
+function wgRest(g,y){if(wgGwg(g))return 0;let s=0;for(let j=+String(g.datum).slice(0,4);j<=+y;j++)s+=wgJahr(g,j);return r2(Math.max(0,wgBasis(g)-s))}
+/* Ergebnis-Korrektur: Netto-Kaufpreis der AfA-Geräte dieses Jahres raus, Abschreibung aller Geräte rein */
+function wgKorrektur(y){let k=0;wgAlle().forEach(g=>{if(String(g.datum).startsWith(String(y)))k+=r2(+g.netto||0);k-=wgJahr(g,y)});return r2(k)}
+function wgNachScan(bid,d){const P=(d.positionen||[]).filter(p=>!p.privat);let K=P.map((p,i)=>{const t=wgTyp(p.text);return t&&(+p.brutto||0)>=30?{name:p.text,brutto:r2(p.brutto),satz:+p.satz||0,nd:t.nd,typ:t.typ}:null}).filter(Boolean);
+  if(!K.length&&!P.length){const t=wgTyp((d.notiz||"")+" "+(d.haendler||""));if(t&&(+d.brutto||0)>=30)K=[{name:d.notiz||t.typ,brutto:r2(d.brutto),satz:+d.mwstSatz||19,nd:t.nd,typ:t.typ}]}
+  if(K.length)wgDialog(bid,d.datum,K)}
+function wgDialog(bid,datum,K){const alte=wgAlle().filter(g=>!g.defekt);
+  openSheet(`<div class="spread"><h2>Gerät erkannt</h2><button class="btn sm" data-act="close">Später</button></div>
+  <p class="small">Geräte zählen beim Finanzamt anders als Material: bis 800 € <b>netto</b> sofort (GWG), darüber Abschreibung. Die Vorsteuer bleibt wie immer im Kaufmonat. Nur für WN genutzt? Dann 100 %. Auch privat genutzt? Nur den betrieblichen Anteil.</p>
+  ${K.map((k,i)=>{const netto=r2(k.brutto/(1+(k.satz||0)/100)),gwg=netto<=800;return`<div class="card" data-wi="${i}"><div class="spread"><b>${esc(k.name)}</b><span class="tag">${gwg?"sofort (GWG)":"Abschreibung"}</span></div>
+   <div class="small">${eur(k.brutto)} brutto · ${eur(netto)} netto · ${gwg?"bis 800 € netto → im Kaufjahr voll":`über 800 € netto → ${k.nd} Jahre (AfA-Tabelle, ${esc(k.typ)})`}</div>
+   <label>Anteil betrieblich %<input class="w_ant" inputmode="numeric" value="100"></label>${gwg?"":`<label>Nutzungsdauer (Jahre)<input class="w_nd" inputmode="numeric" value="${k.nd}"></label>`}
+   <label>Ersatz für ein kaputtes Gerät?<select class="w_ers"><option value="">Nein</option>${alte.map(g=>`<option value="${esc(g._id)}">${esc(g.name)} (${esc(fD(g.datum))})</option>`).join("")}</select></label>
+   <label class="row" style="gap:8px"><input type="checkbox" class="w_ja" checked> Als Anlage/Gerät buchen</label></div>`}).join("")}
+  <button class="btn pri big" id="wgSave">Speichern</button>`);
+  $("#wgSave").onclick=async()=>{try{for(const el of document.querySelectorAll("[data-wi]")){if(!el.querySelector(".w_ja").checked)continue;const k=K[+el.dataset.wi],netto=r2(k.brutto/(1+(k.satz||0)/100));
+      const g={belegId:bid,name:k.name,typ:k.typ,datum,brutto:k.brutto,satz:k.satz,netto,nd:Math.max(1,Math.min(30,Math.round(+(el.querySelector(".w_nd")?.value||k.nd)))),anteil:Math.max(0,Math.min(100,Math.round(+el.querySelector(".w_ant").value||100))),ersatzFuer:el.querySelector(".w_ers").value||"",defekt:"",erstellt:nowIso()};
+      await save("anlagen",null,g);if(g.ersatzFuer&&st.data.anlagen[g.ersatzFuer]){const{_id,...alt}=st.data.anlagen[g.ersatzFuer];await save("anlagen",g.ersatzFuer,{...alt,defekt:datum})}}
+    closeSheet();toast("Als Anlage/Gerät gebucht")}catch(e){toast(e.message||"Speichern fehlgeschlagen")}}}
+function wgKarte(y){const G=wgAlle();const sum=G.reduce((s,g)=>s+wgJahr(g,y),0);
+  return `<div class="card"><div class="spread"><h3>Anlagen & Geräte</h3><button class="btn sm" data-act="wgCsv">Anlagenverzeichnis (CSV)</button></div>
+  <p class="small">Bohrmaschine, Sackkarre, Leiter … Bis 800 € netto sofort (GWG), darüber Abschreibung. ${y}: <b>${eur(sum)}</b> Abschreibung/GWG. Wird beim Kassenbon automatisch erkannt.</p>
+  ${G.length?`<div class="tw"><table><tr><th>Gerät</th><th>Kauf</th><th class="n">netto</th><th class="n">${esc(y)}</th><th class="n">Rest</th><th></th></tr>${G.map(g=>`<tr><td>${esc(g.name)}<div class="small">${wgGwg(g)?"GWG sofort":"AfA "+esc(g.nd)+" J."}${g.anteil<100?" · "+esc(g.anteil)+" %":""}${g.defekt?` · <b style="color:#f87171">kaputt ${esc(fD(g.defekt))}</b>`:""}</div></td><td>${esc(fD(g.datum))}</td><td class="n">${eur(g.netto)}</td><td class="n">${eur(wgJahr(g,y))}</td><td class="n">${eur(wgRest(g,y))}</td><td>${g.defekt?"":`<button class="btn sm" data-act="wgDefekt" data-id="${esc(g._id)}">Kaputt</button>`}</td></tr>`).join("")}</table></div>`:""}</div>`}
+async function wgDefekt(id){const g=st.data.anlagen?.[id];if(!g)return;const t=prompt("Seit wann kaputt / weg? (TT.MM.JJJJ)",fD(today()));if(!t)return;const m=t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);const iso=m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:today();const{_id,...r}=g;await save("anlagen",id,{...r,defekt:iso});toast("Restbuchwert wird "+iso.slice(0,4)+" abgeschrieben. Nachweis aufheben.")}
+function wgCsv(){const y=st.year,q=x=>`"${String(x??"").replace(/"/g,'""')}"`,n=v=>(Number(v)||0).toFixed(2).replace(".",",");
+  const R=[["Gerät","Kaufdatum","netto","MwSt-Satz","brutto","Anteil betrieblich %","Art","Nutzungsdauer",`Abschreibung ${y}`,`Restbuchwert Ende ${y}`,"Abgang/kaputt","Ersatz für"].map(q).join(";")].concat(wgAlle().map(g=>[g.name,fD(g.datum),n(g.netto),g.satz,n(g.brutto),g.anteil,wgGwg(g)?"GWG":"AfA linear",wgGwg(g)?"":g.nd,n(wgJahr(g,y)),n(wgRest(g,y)),g.defekt?fD(g.defekt):"",g.ersatzFuer?(st.data.anlagen[g.ersatzFuer]?.name||"ja"):""].map(q).join(";")));
+  const bl=new Blob(["﻿"+R.join("\r\n")],{type:"text/csv"});const u=URL.createObjectURL(bl);const l=document.createElement("a");l.href=u;l.download=`WN_Anlagenverzeichnis_${y}.csv`;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},500)}
 </script>
 </body>
 </html>

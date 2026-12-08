@@ -127,6 +127,11 @@
    "path": "krank/{self}",
    "read": "interact",
    "write": "interact"
+  },
+  {
+   "path": "anlagen",
+   "read": "owner",
+   "write": "owner"
   }
  ],
  "zugangsRollen": [
