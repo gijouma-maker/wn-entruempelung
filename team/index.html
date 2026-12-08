@@ -109,9 +109,10 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .qb svg{width:24px;height:24px;color:var(--accL)}
 .qb.main{background:var(--acc);border-color:var(--acc);color:var(--onAcc);grid-column:1/-1;flex-direction:row;justify-content:center;font-size:15px;font-weight:700}
 .qb.main svg{color:var(--onAcc)}
-.acts{display:flex;gap:6px;flex:none}
+.acts{display:flex;gap:6px;flex:none;margin-left:auto}
 .rbtn{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--s1);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none}
-@media(max-width:460px){.top{gap:8px;padding:12px 10px}.acts{gap:4px}.rbtn{width:36px;height:36px}.rbtn svg{width:18px;height:18px}}
+@media(max-width:460px){.top{gap:8px;padding:12px 16px}.acts{gap:4px}.rbtn{width:36px;height:36px}.rbtn svg{width:18px;height:18px}}
+@media(max-width:360px){.top{gap:6px;padding:10px 12px}.acts{gap:3px}.rbtn{width:32px;height:32px}.rbtn svg{width:16px;height:16px}.logo svg{width:76px;height:34px}}
 .rbtn[aria-pressed=true]{background:var(--accBg);color:var(--accL);border-color:var(--acc)}
 .rbtn svg:not([width="20"]){border-radius:3px}
 @media(max-width:420px){.top .t{display:none}}
