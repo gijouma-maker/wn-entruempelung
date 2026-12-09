@@ -285,8 +285,16 @@ const webShow=()=>String(st.firma.web||WEB_DEFAULT).trim().replace(/^https?:\/\/
 const webLine=l=>webShow()?(l==="nl"?`Meer over ons, foto's van eerdere klussen en contact: ${webShow()}`:`Mehr über uns, Bilder von früheren Aufträgen und Kontakt: ${webShow()}`):"";
 const withWeb=(txt,l)=>{const w=webLine(l);if(!w||String(txt).includes(webShow()))return txt;return String(txt).trim()+"\n\n"+w};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2600)}
-function openSheet(h){$("#sheet").innerHTML=h;$("#bd").classList.add("open")}
-function closeSheet(){$("#bd").classList.remove("open");$("#sheet").innerHTML="";st.openMa=null}
+/* Zurück-Taste (Android) / Wischen (iPhone): einen Schritt zurück statt App schließen */
+let NAV_LAST="",NAV_POP=false,NAV_IGN=0;
+const navKey=()=>JSON.stringify({r:st.role,t:st.tab,f:st.tf||null});
+function navPush(){if(NAV_POP||st.role==="kunde")return;const k=navKey();if(k===NAV_LAST)return;const first=!NAV_LAST;NAV_LAST=k;try{first?history.replaceState({wn:1,k},""):history.pushState({wn:1,k},"")}catch(e){}}
+function openSheet(h){try{if(st.role!=="kunde"&&!history.state?.sheet)history.pushState({wn:1,k:NAV_LAST,sheet:1},"")}catch(e){}$("#sheet").innerHTML=h;$("#bd").classList.add("open")}
+function closeSheet(){if(!NAV_POP&&history.state?.sheet&&$("#bd").classList.contains("open")){NAV_IGN++;try{history.back()}catch(e){NAV_IGN--}}$("#bd").classList.remove("open");$("#sheet").innerHTML="";st.openMa=null}
+addEventListener("popstate",e=>{if(st.role==="kunde")return;if(NAV_IGN){NAV_IGN--;return}
+  if($("#bd").classList.contains("open")){NAV_POP=true;try{closeSheet();st.openTicket=null}finally{NAV_POP=false}return}
+  const k=e.state&&e.state.k;if(!k)return;try{const v=JSON.parse(k);if(v.r!==st.role)return;st.tab=v.t;st.tf=v.f||st.tf}catch(err){return}
+  NAV_LAST=k;NAV_POP=true;try{render();window.scrollTo(0,0)}finally{NAV_POP=false}});
 $("#bd").addEventListener("click",e=>{if(e.target.id==="bd")closeSheet()});
 function waNum(p){let d=String(p||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))d=d.slice(1);else if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="49"+d.slice(1);return d.replace(/\D/g,"")}
 const waLink=(p,t)=>`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`;
@@ -356,7 +364,7 @@ function render(){
   if(!st.loaded){m.innerHTML=`<div class="empty">${st.slow?"Daten sind noch nicht erreichbar – bitte Internetverbindung prüfen.":"Daten werden geladen …"}</div>`;return}
   const T={start:["Heute",()=>vZuTun()+vHeute()+vStart()],tickets:[isChef()?"Tickets":"Meine Aufträge",vTickets],belege:["Belege",vBelege],geld:["Finanzen",vGeld],team:["Team & Firma",vTeam],zeit:["Arbeitszeit",()=>vHeute()+vZeit()],urlaub:["Urlaub & Krankmeldung",vUrlaub],ich:["Mein Bereich",vIch]};
   const [ti,fn]=T[st.tab]||T.tickets;$("#title").textContent=ti;$("#sub").textContent=(st.firma.name||"WN Entrümpelung")+" · "+({chef:"Chef",mitarbeiter:"Mitarbeiter"}[st.role]);
-  m.innerHTML=fn();if(st.tab==="team"&&isChef())showLogoPrev();try{uiApply()}catch(e){}
+  m.innerHTML=fn();navPush();if(st.tab==="team"&&isChef())showLogoPrev();try{uiApply()}catch(e){}
   if(st.openTicket&&st.data.tickets[st.openTicket]&&$("#bd").classList.contains("open")&&$("#sheet [data-tk]"))openTicket(st.openTicket,true);
   if(st.openMa&&$("#bd").classList.contains("open")&&$("#sheet [data-ma]")&&!$("#sheet").contains(document.activeElement&&document.activeElement.matches("input,textarea,select")?document.activeElement:null))openMa(st.openMa);
 }
