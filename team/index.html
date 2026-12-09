@@ -218,6 +218,7 @@ main{padding-bottom:190px!important}
 </style>
 <script src="sprache-web.js"></script>
 <script src="bon-qr.js" defer></script>
+<script src="beleg-wissen.js" defer></script>
 <script src="wn-lernen.js" defer></script>
 </head>
 <body>
@@ -1700,7 +1701,8 @@ function readBelegPos(d){
   const c=posCalc(st.belegPos);
   return{...d,positionen:st.belegPos.map(p=>({text:p.text,brutto:r2(p.brutto),satz:Number(p.satz)||0,kategorie:p.kategorie,privat:!!p.privat,grund:p.grund||""})),brutto:c.brutto,mwst:c.mwst,mwstSatz:c.satz,kategorie:c.kategorie,privat:c.privat,gesamt:c.gesamt};
 }
-const BELEG_PROMPT=()=>`Lies diesen Kassenbon / diese Rechnung (Deutschland oder Niederlande) für die Buchhaltung einer Entrümpelungsfirma. Antworte NUR mit JSON:
+const BELEG_PROMPT=()=>`${window.BELEG_TIPPS||""}
+Lies diesen Kassenbon / diese Rechnung (Deutschland oder Niederlande) für die Buchhaltung einer Entrümpelungsfirma. Antworte NUR mit JSON:
 {"datum":"YYYY-MM-DD","haendler":"","gesamt":0.00,"positionen":[{"text":"Diesel 45,20 l","brutto":0.00,"mwst_satz":19,"kategorie":"eins aus ${KAT.join("|")}","privat":false,"grund":""}],"notiz":"kurz"}
 Regeln:
 - Jede Artikelzeile einzeln, Betrag brutto. Rabatte/Pfand der passenden Zeile zuordnen. Summe der Positionen = gesamt.
@@ -2416,7 +2418,8 @@ async function posLearn(P){
   if(isChef()&&st.db){try{await st.db.doc("einstellungen/belegregeln").set({r:e,t:nowIso()});st.bregeln={r:e}}catch(x){}}
 }
 function belegTicketListe(){const g=addDays(today(),-60);return list("tickets").filter(t=>OFFEN.includes(t.status)||t.status==="Erledigt"||String(t.termin||t.erstellt||"").slice(0,10)>=g).sort((a,b)=>b.nr-a.nr).slice(0,40)}
-const BELEG_PROMPT2=()=>`Auf dem Foto (ggf. mehrere Seiten) ist ein Kassenbon oder eine Rechnung (Deutschland oder Niederlande). Eine Entrümpelungsfirma hat damit für ihre Arbeit eingekauft. Es können private Artikel dabei sein, die steuerlich NICHT als Betriebsausgabe gelten dürfen.
+const BELEG_PROMPT2=()=>`${window.BELEG_TIPPS||""}
+Auf dem Foto (ggf. mehrere Seiten) ist ein Kassenbon oder eine Rechnung (Deutschland oder Niederlande). Eine Entrümpelungsfirma hat damit für ihre Arbeit eingekauft. Es können private Artikel dabei sein, die steuerlich NICHT als Betriebsausgabe gelten dürfen.
 Antworte nur mit einem JSON-Objekt:
 {"datum":"YYYY-MM-DD oder null","haendler":"Name des Geschäfts","gesamt":Gesamtbetrag brutto des ganzen Bons,"positionen":[{"text":"Artikel wie auf dem Bon, Abkürzungen verständlich ausgeschrieben","brutto":Zeilenbetrag brutto (Menge × Preis, Rabatt abgezogen),"mwst_satz":19|7|0|21|9,"kategorie":"genau einer aus ${KAT.join("|")}","privat":true/false,"unsicher":true/false,"grund":"kurz, warum privat – nur wenn privat"}],"notiz":"kurz, was gekauft wurde (ohne Privates)","miete":true/false,"mietArt":"z. B. Transporter, Anhänger, Container – oder null","entsorgung":true/false,"ticketNr":Nummer des passenden Auftrags oder null,"ticketGrund":"kurz warum – oder null"}
 Regeln:
