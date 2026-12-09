@@ -13,6 +13,13 @@
    "id": "$id",
    "name": "name",
    "rolle": "admin"
+  },
+  {
+   "col": "team",
+   "id": "uid",
+   "name": "name",
+   "rolle": "admin",
+   "art": "Mitarbeiter"
   }
  ],
  "eigeneDokumente": [
