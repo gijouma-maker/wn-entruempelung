@@ -2386,7 +2386,7 @@ function scanPages({multi=false,title="Scannen",tip=""}={}){
     $("#scCam").onchange=e=>{ add([...e.target.files]); e.target.value=""; };
     $("#scGal").onchange=e=>{ add([...e.target.files]); e.target.value=""; };
     $("#scX").onclick=()=>closeSheet();
-    $("#scDone").onclick=()=>{ if(busy()) return; const out=pages.map(p=>p.cur); closeSheet(); fin(out); };
+    $("#scDone").onclick=()=>{ if(busy()) return; const out=pages.map(p=>p.cur); fin(out); closeSheet(); };
   });
 }
 
