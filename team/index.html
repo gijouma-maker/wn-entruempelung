@@ -2412,7 +2412,7 @@ Regeln:
 - Jede gekaufte Zeile genau einmal. Pfand und Rabatte zum zugehörigen Artikel. Zwischensumme, Summe, Zahlungsart, MwSt-Tabelle, Rückgeld NICHT als Position. Bei Dienstleistungsrechnung (z. B. Deponie, Vermietung) reicht eine Position.
 - MwSt-Satz je Zeile aus dem Bon (Kennbuchstaben A/B, NL 21/9 %). Zahlen mit Punkt.
 - miete=true bei Miete von Fahrzeug oder Gerät (Transporter, Anhänger, Container, Mietgerät). entsorgung=true bei Wertstoffhof/Deponie/Entsorger.
-- ticketNr nur, wenn der Beleg erkennbar zu einem dieser Aufträge passt (gleiches Datum wie Termin, gleicher Ort, Deponie nach einer Räumung, Transporter für diesen Auftrag), sonst null. Aufträge: ${belegTicketListe().map(t=>`#${t.nr} ${t.titel||t.leistung||""}, ${t.kunde?.ort||""}${t.termin?", Termin "+String(t.termin).slice(0,10):""} (${t.status})`).join("; ")||"keine"}${posRegelnTxt()}`;
+- ticketNr nur, wenn der Beleg erkennbar zu einem dieser Aufträge passt (gleiches Datum wie Termin, gleicher Ort, Deponie nach einer Räumung, Transporter für diesen Auftrag), sonst null. Aufträge: ${belegTicketListe().map(t=>`#${t.nr} ${t.titel||t.leistung||""}, ${t.kunde?.ort||""}${t.termin?", Termin "+fD(t.termin):""} (${t.status})`).join("; ")||"keine"}${posRegelnTxt()}`;
 function belegZuoHtml(r,ticketId){
   const vor=ticketId?st.data.tickets[ticketId]:(r.ticketNr?list("tickets").find(t=>String(t.nr)===String(r.ticketNr).replace("#","")):null);
   const miete=!!r.miete||MIET_RE_WN.test(`${r.haendler||""} ${r.mietArt||""}`),ents=!!r.entsorgung||DEPO_RE_WN.test(`${r.haendler||""} ${r.notiz||""}`);
