@@ -422,10 +422,10 @@
       (last ? '<button class="card lastcard" data-act="openorder" data-id="' + last.id + '">' +
         '<span class="ib">' + ic("list", 20) + '</span><span style="flex:1;display:flex;flex-direction:column;gap:3px"><span class="muted xs">' + esc(t("lastRequest")) + '</span>' +
         '<b>' + esc(t("orderNo", { n: last.no })) + ' · ' + esc(t("st" + last.status)) + '</b></span>' + ic("chev", 20, "flip") + '</button>' : '') +
-      '<section class="card" style="flex-direction:row;align-items:center;gap:14px"><img src="qr-code.svg" alt="' + esc(t("qrTitle")) + '" width="112" height="112" style="border-radius:10px;background:#fff;flex:none">' +
-      '<div style="display:flex;flex-direction:column;gap:8px;min-width:0"><h2 class="h2">' + esc(t("qrTitle")) + '</h2><p class="soft xs">' + esc(t("qrText")) + '</p>' +
+      '<details class="card" style="gap:12px"><summary style="cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none;font-weight:600">' + ic("copy", 18) + esc(t("qrTitle")) + '<span class="muted xs" style="margin-left:auto">›</span></summary><div style="display:flex;flex-direction:row;align-items:center;gap:14px;margin-top:10px"><img src="qr-code.svg" alt="' + esc(t("qrTitle")) + '" width="112" height="112" style="border-radius:10px;background:#fff;flex:none">' +
+      '<div style="display:flex;flex-direction:column;gap:8px;min-width:0"><p class="soft xs">' + esc(t("qrText")) + '</p>' +
       '<button class="btn out" data-act="copylink" style="min-height:40px">' + ic("copy", 16) + esc(t("copyLink")) + '</button>' +
-      '<a class="btn out" href="qr-code.png" download="WN-Entruempelung-QR-Code.png" style="min-height:40px">' + ic("dl", 16) + esc(t("qrDownload")) + '</a></div></section>' +
+      '<a class="btn out" href="qr-code.png" download="WN-Entruempelung-QR-Code.png" style="min-height:40px">' + ic("dl", 16) + esc(t("qrDownload")) + '</a></div></div></details>' +
       '<p class="note">' + esc(t("testNote")) + '</p>' +
       (C.teamApp ? '<p class="note"><a href="' + esc(C.teamApp) + '" target="_blank" rel="noopener">' + esc(t("teamArea")) + '</a></p>' : '') +
       legalLinks() + '</main>' + nav();
