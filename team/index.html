@@ -105,6 +105,7 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .prev{max-height:280px;width:100%;object-fit:contain;border-radius:12px;background:var(--s2)}
 .rolesw{border:1px solid var(--line);background:var(--s1);border-radius:22px;height:40px;padding:0 10px;color:var(--ink)}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mehrg{padding:0;overflow:hidden}.mehr-row{display:flex;width:100%;align-items:center;gap:10px;padding:13px 16px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);text-align:start;font:inherit;cursor:pointer}.mehr-row:first-child{border-top:0}.mehr-row span:first-child{flex:1;display:flex;flex-direction:column;gap:2px}.mehr-row small{opacity:.65;font-size:12.5px}.mehr-row .chev{opacity:.5;font-size:20px}
 .qb{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink);cursor:pointer;font-weight:600;font-size:13px;text-align:center}
 .qb svg{width:24px;height:24px;color:var(--accL)}
 .qb.main{background:var(--acc);border-color:var(--acc);color:var(--onAcc);grid-column:1/-1;flex-direction:row;justify-content:center;font-size:15px;font-weight:700}
@@ -334,7 +335,7 @@ const IC={
 };
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function tabsFor(r){
-  if(r==="chef")return[["start","Start"],["tickets","Tickets"],["belege","Belege"],["geld","Finanzen"],["team","Team"]];
+  if(r==="chef")return[["start","Heute"],["tickets","Tickets"],["belege","Belege"],["geld","Finanzen"],["team","Team"]];
   if(r==="mitarbeiter")return[["tickets","Aufträge"],["zeit","Zeit"],["urlaub","Urlaub/Krank"],["belege","Belege"],["ich","Ich"]];
   return[];
 }
@@ -352,7 +353,7 @@ function render(){
   m.dir="ltr";document.documentElement.lang="de";
   if(!st.db){m.innerHTML=`<div class="note">Die Datenbank ist in dieser Ansicht nicht erreichbar. Bitte die App über den Link in Claude öffnen und angemeldet sein.</div>`;return}
   if(!st.loaded){m.innerHTML=`<div class="empty">${st.slow?"Daten sind noch nicht erreichbar – bitte Internetverbindung prüfen.":"Daten werden geladen …"}</div>`;return}
-  const T={start:["Übersicht",()=>startHint()+vHeute()+vStart()],tickets:[isChef()?"Tickets":"Meine Aufträge",vTickets],belege:["Belege",vBelege],geld:["Finanzen",vGeld],team:["Team & Firma",vTeam],zeit:["Arbeitszeit",()=>vHeute()+vZeit()],urlaub:["Urlaub & Krankmeldung",vUrlaub],ich:["Mein Bereich",vIch]};
+  const T={start:["Heute",()=>startHint()+vHeute()+vStart()],tickets:[isChef()?"Tickets":"Meine Aufträge",vTickets],belege:["Belege",vBelege],geld:["Finanzen",vGeld],team:["Team & Firma",vTeam],zeit:["Arbeitszeit",()=>vHeute()+vZeit()],urlaub:["Urlaub & Krankmeldung",vUrlaub],ich:["Mein Bereich",vIch]};
   const [ti,fn]=T[st.tab]||T.tickets;$("#title").textContent=ti;$("#sub").textContent=(st.firma.name||"WN Entrümpelung")+" · "+({chef:"Chef",mitarbeiter:"Mitarbeiter"}[st.role]);
   m.innerHTML=fn();if(st.tab==="team"&&isChef())showLogoPrev();try{uiApply()}catch(e){}
   if(st.openTicket&&st.data.tickets[st.openTicket]&&$("#bd").classList.contains("open")&&$("#sheet [data-tk]"))openTicket(st.openTicket,true);
@@ -370,17 +371,7 @@ function vStart(){
   const t=list("tickets"),ym=today().slice(0,7),ms=monthSum(ym);
   const c=s=>t.filter(x=>x.status===s).length;
   const neu=t.filter(x=>x.status==="Neu").sort((a,b)=>String(b.erstellt).localeCompare(a.erstellt)).slice(0,5);
-  return `<div class="quick">
-    <button class="qb main" data-act="newTicket">${svg("plus")}Neues Ticket</button>
-    <button class="qb" data-act="fromAd">${svg("link")}Aus Anzeige übernehmen</button>
-    <button class="qb" data-act="fromWa">${svg("tickets")}Aus Kunden-Anfrage</button>
-    <button class="qb" data-act="scan">${svg("cam")}Beleg fotografieren</button>
-    <button class="qb" data-act="stapelOpen">${svg("cam")}Viele Bons auf einmal</button>
-    <button class="qb" data-act="voice">${svg("tickets")}Sprachassistent (KI)</button>
-    <button class="qb" data-act="suche">${svg("tickets")}Suchen</button>
-    <button class="qb" data-act="tab" data-tab="geld">${svg("geld")}Steuerberater-Export</button>
-  </div>
-  <div class="kpis">
+  return `  <div class="kpis">
     <button class="kpi" data-act="tf" data-v="Neu"><b>${c("Neu")}</b><span>Neue Anfragen</span></button>
     <button class="kpi" data-act="tf" data-v="Angebot gesendet"><b>${c("Angebot gesendet")}</b><span>Angebot offen</span></button>
     <button class="kpi" data-act="tf" data-v="In Arbeit"><b>${c("Angenommen")+c("In Arbeit")}</b><span>Angenommen / in Arbeit</span></button>
@@ -413,7 +404,7 @@ function vTickets(){
   const flt=f==="offen"?t.filter(x=>OFFEN.includes(x.status)):(f==="alle"?t:t.filter(x=>x.status===f));
   flt.sort((a,b)=>String(a.termin||"9").localeCompare(String(b.termin||"9"))||String(b.erstellt).localeCompare(a.erstellt));
   const segs=isChef()?[["offen","Offen"],...STATUS.map(s=>[s,s]),["alle","Alle"]]:[["offen","Meine offenen"],["Erledigt","Erledigt"],["alle","Alle Aufträge"]];
-  return `${isChef()?`<div class="row"><button class="btn pri" data-act="newTicket">${svg("plus").replace("<svg","<svg width=16 height=16")} Neues Ticket</button><button class="btn" data-act="fromAd">Aus Anzeige übernehmen</button></div>`:""}
+  return `${isChef()?`<div class="row"><button class="btn pri" data-act="newTicket">${svg("plus").replace("<svg","<svg width=16 height=16")} Neues Ticket</button></div>`:""}
   <div class="seg">${segs.map(([k,l])=>`<button data-act="tf" data-v="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join("")}</div>
   <div class="list">${flt.length?flt.map(tItem).join(""):`<div class="empty">${isChef()?"Keine Tickets in dieser Ansicht.":"Ihnen ist gerade kein Auftrag zugewiesen."}</div>`}</div>`;
 }
@@ -1392,7 +1383,7 @@ function designSheet(){
 function renderRole(){const b=$("#roleBar");if(!b||b.classList.contains("hide"))return;b.innerHTML=`<div class="in">${[["chef","Chef","Alles: Tickets, Finanzen, Team"],["mitarbeiter","Mitarbeiter","Aufträge, Zeit, Urlaub"],["kunde","Kunde","Startseite und Anfrage"]].map(([v,l,d])=>`<button data-act="setRole" data-v="${v}" aria-pressed="${st.role===v}" title="${d}">${l}</button>`).join("")}</div>`}
 function renderActs(){renderRole();
   const kunde=st.role==="kunde",a=$("#acts");if(!a)return;
-  a.innerHTML=`${!kunde?`<button class="rbtn" data-act="uiLang" aria-label="Sprache">${window.WN_FLAG?window.WN_FLAG(uiLang(),24):uiLang().toUpperCase()}</button>`:""}${!kunde&&st.sample?``:""}${kunde?`<button class="rbtn" data-act="klangs" aria-label="${esc(tr("language"))}: ${esc(kLang().name)}">${window.WN_FLAG?window.WN_FLAG(st.k.lang,24):"DE"}</button>`:""}
+  a.innerHTML=`${!kunde&&st.loaded?`<button class="rbtn" data-act="wnPlus" aria-label="Neu anlegen" title="Neu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`:""}${!kunde?`<button class="rbtn" data-act="uiLang" aria-label="Sprache">${window.WN_FLAG?window.WN_FLAG(uiLang(),24):uiLang().toUpperCase()}</button>`:""}${!kunde&&st.sample?``:""}${kunde?`<button class="rbtn" data-act="klangs" aria-label="${esc(tr("language"))}: ${esc(kLang().name)}">${window.WN_FLAG?window.WN_FLAG(st.k.lang,24):"DE"}</button>`:""}
   <button class="rbtn" data-act="kdesign" aria-label="${esc(kunde?tr("designTitle"):"Design")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21v-4a4 4 0 1 1 4 4h-4"/><path d="M21 3a16 16 0 0 0 -12.8 10.2"/><path d="M21 3a16 16 0 0 1 -10.2 12.8"/><path d="M10.6 9a9 9 0 0 1 4.4 4.4"/></svg></button>
   ${window.JH&&window.JH.kontoPanel?`<button class="rbtn" aria-label="Mein Zugang" title="Mein Zugang" onclick="JH.kontoPanel(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></button>`:""}
   ${kunde?`<button class="rbtn" id="readBtn" data-act="kread" aria-pressed="${speaking}" aria-label="${esc(tr("readAloud"))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>`:""}`;
@@ -2680,6 +2671,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-act]");if(!el||el.tagName==="SELECT")return;
   const a=el.dataset.act,id=el.dataset.id;
+  if(el.closest("#wnPlusL")&&a!=="close")closeSheet();
   try{if(await neuAct(a,el,id))return}catch(err){toast(err.message||"Fehler");return}
   try{switch(a){
     case"tab":st.tab=el.dataset.tab;closeSheet();render();window.scrollTo(0,0);break;
@@ -2687,6 +2679,8 @@ document.addEventListener("click",async e=>{
     case"close":closeSheet();st.openTicket=null;break;
     case"newTicket":st.pendingConsent=null;newTicket();break;
     case"fromWa":fromWa();break;
+    case"wnPlus":{const R=(act,t,sub)=>`<button class="mehr-row" data-act="${act}"><span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="chev">›</span></button>`;
+      openSheet(`<div class="spread"><h2>Neu anlegen</h2><button class="btn sm" data-act="close">Schließen</button></div><div class="card mehrg" id="wnPlusL">${isChef()?R("newTicket","Neues Ticket","Auftrag von Hand anlegen")+R("fromAd","Aus Anzeige übernehmen","Kleinanzeigen, Marktplaats, Facebook")+R("fromWa","Aus Kunden-Anfrage","WhatsApp oder Formular"):""}${R("scan","Beleg fotografieren","Foto, Screenshot oder PDF – KI liest ihn aus")}${R("stapelOpen","Viele Bons auf einmal","Stapel hochladen")}</div>`);break;}
     case"setRole":st.role=el.dataset.v;st.tab=st.role==="chef"?"start":st.role==="mitarbeiter"?"tickets":"start";st.tf="offen";if(st.role==="kunde")st.k.scr="home";closeSheet();render();window.scrollTo(0,0);break;
     case"waClip":try{const t=await navigator.clipboard.readText();$("#waText").value=t;if(t)waGo();else toast("Zwischenablage ist leer")}catch(_){toast("Kein Zugriff auf die Zwischenablage – bitte lange drücken und Einfügen wählen")}break;
     case"kNew":kNewDialog();break;
