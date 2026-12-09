@@ -105,7 +105,7 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .prev{max-height:280px;width:100%;object-fit:contain;border-radius:12px;background:var(--s2)}
 .rolesw{border:1px solid var(--line);background:var(--s1);border-radius:22px;height:40px;padding:0 10px;color:var(--ink)}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mehrg{padding:0;overflow:hidden}.mehr-row{display:flex;width:100%;align-items:center;gap:10px;padding:13px 16px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);text-align:start;font:inherit;cursor:pointer}.mehr-row:first-child{border-top:0}.mehr-row span:first-child{flex:1;display:flex;flex-direction:column;gap:2px}.mehr-row small{opacity:.65;font-size:12.5px}.mehr-row .chev{opacity:.5;font-size:20px}
+.hzbar{display:flex;gap:6px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}.hzbar button{flex:1;background:none;border:0;color:var(--mut,#94a3b8);font:inherit;font-size:12.5px;padding:6px 0;border-radius:10px;cursor:pointer}.hzbar button:hover{background:rgba(148,163,184,.14);color:var(--ink)}.mehrg{padding:0;overflow:hidden}.mehr-row{display:flex;width:100%;align-items:center;gap:10px;padding:13px 16px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);text-align:start;font:inherit;cursor:pointer}.mehr-row:first-child{border-top:0}.mehr-row span:first-child{flex:1;display:flex;flex-direction:column;gap:2px}.mehr-row small{opacity:.65;font-size:12.5px}.mehr-row .chev{opacity:.5;font-size:20px}
 .qb{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink);cursor:pointer;font-weight:600;font-size:13px;text-align:center}
 .qb svg{width:24px;height:24px;color:var(--accL)}
 .qb.main{background:var(--acc);border-color:var(--acc);color:var(--onAcc);grid-column:1/-1;flex-direction:row;justify-content:center;font-size:15px;font-weight:700}
@@ -353,7 +353,7 @@ function render(){
   m.dir="ltr";document.documentElement.lang="de";
   if(!st.db){m.innerHTML=`<div class="note">Die Datenbank ist in dieser Ansicht nicht erreichbar. Bitte die App über den Link in Claude öffnen und angemeldet sein.</div>`;return}
   if(!st.loaded){m.innerHTML=`<div class="empty">${st.slow?"Daten sind noch nicht erreichbar – bitte Internetverbindung prüfen.":"Daten werden geladen …"}</div>`;return}
-  const T={start:["Heute",()=>startHint()+vHeute()+vStart()],tickets:[isChef()?"Tickets":"Meine Aufträge",vTickets],belege:["Belege",vBelege],geld:["Finanzen",vGeld],team:["Team & Firma",vTeam],zeit:["Arbeitszeit",()=>vHeute()+vZeit()],urlaub:["Urlaub & Krankmeldung",vUrlaub],ich:["Mein Bereich",vIch]};
+  const T={start:["Heute",()=>vZuTun()+vHeute()+vStart()],tickets:[isChef()?"Tickets":"Meine Aufträge",vTickets],belege:["Belege",vBelege],geld:["Finanzen",vGeld],team:["Team & Firma",vTeam],zeit:["Arbeitszeit",()=>vHeute()+vZeit()],urlaub:["Urlaub & Krankmeldung",vUrlaub],ich:["Mein Bereich",vIch]};
   const [ti,fn]=T[st.tab]||T.tickets;$("#title").textContent=ti;$("#sub").textContent=(st.firma.name||"WN Entrümpelung")+" · "+({chef:"Chef",mitarbeiter:"Mitarbeiter"}[st.role]);
   m.innerHTML=fn();if(st.tab==="team"&&isChef())showLogoPrev();try{uiApply()}catch(e){}
   if(st.openTicket&&st.data.tickets[st.openTicket]&&$("#bd").classList.contains("open")&&$("#sheet [data-tk]"))openTicket(st.openTicket,true);
@@ -365,6 +365,21 @@ function monthSum(ym){
   const ein=list("einnahmen").filter(e=>String(e.datum).startsWith(ym)).reduce((a,e)=>a+(Number(e.brutto)||0),0);
   const aus=aktiv("belege").filter(b=>String(b.datum).startsWith(ym)).reduce((a,b)=>a+(Number(b.brutto)||0),0);
   return{ein,aus};
+}
+/* Heute zu tun – wie bei Apple: Wartet · Verschieben · Erledigt */
+const hzKey=x=>{let h=0;const t=String(x.t)+"|"+String(x.s);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return "h"+(h>>>0).toString(36)};
+function hzState(){if(!st.hz){st.hz={};try{st.hz=JSON.parse(localStorage.getItem("wn_heute")||"{}")}catch(e){}try{st.db&&st.db.collection("einstellungen").doc("heute").get().then(d=>{if(d.exists){st.hz={...d.data(),...st.hz};render()}}).catch(()=>{})}catch(e){}}const T=today(),alt=new Date(Date.now()-60*864e5).toISOString().slice(0,10);for(const k in st.hz){const z=st.hz[k];if((z.s==="done"&&z.t<alt)||(z.s==="bis"&&z.d<T))delete st.hz[k]}return st.hz}
+async function hzSet(k,z){hzState();if(z)st.hz[k]=z;else delete st.hz[k];try{localStorage.setItem("wn_heute",JSON.stringify(st.hz))}catch(e){}closeSheet();render();try{await st.db.collection("einstellungen").doc("heute").set(st.hz)}catch(e){}}
+function vZuTun(){
+  const att=[],o=allUrlaub().filter(a=>a.status==="beantragt").length,kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0);
+  ue.forEach(x=>att.push({t:`Rechnung überfällig: #${x.t?.nr||""} ${x.t?.kunde?.name||""}`.trim(),s:"Zahlungserinnerung senden",a:`<button class="btn sm" data-act="tab" data-tab="geld">Ansehen</button>`}));
+  if(o)att.push({t:`${o} Urlaubsantr${o===1?"ag":"äge"} prüfen`,s:"Team",a:`<button class="btn sm" data-act="tab" data-tab="team">Prüfen</button>`});
+  kr.forEach(t=>{const m=krankNow(t._id);if(m&&!m.au)att.push({t:`${t.name}: AU fehlt`,s:`krank seit ${fD(m.von)}`,a:`<button class="btn sm" data-act="tab" data-tab="team">Ansehen</button>`})});
+  list("tickets").filter(x=>x.status==="Neu").sort((a,b)=>String(b.erstellt).localeCompare(a.erstellt)).forEach(x=>att.push({t:`Neue Anfrage #${x.nr}: ${x.titel||x.leistung||"Auftrag"}`,s:[x.kunde?.name,x.kunde?.ort].filter(Boolean).join(" · ")||"Kunde",a:`<button class="btn sm pri" data-act="openTicket" data-id="${esc(x._id)}">Öffnen</button>`}));
+  const H=hzState(),T=today(),sh=[],wt=[];att.forEach(x=>{x.k=hzKey(x);const z=H[x.k];if(!z)sh.push(x);else if(z.s==="warte")wt.push(x);else if(z.s==="bis"&&z.d<=T)sh.push(x)});
+  const it=x=>`<div class="item"><div class="head"><b>${esc(x.t)}</b></div><div class="meta">${esc(x.s)}</div><div class="row" style="margin-top:6px">${x.a}</div><div class="hzbar"><button data-act="hz" data-k="${esc(x.k)}" data-v="warte">Wartet</button><button data-act="hz" data-k="${esc(x.k)}" data-v="bis">Verschieben</button><button data-act="hz" data-k="${esc(x.k)}" data-v="done">Erledigt</button></div></div>`;
+  return `<div class="spread"><h2>Heute zu tun</h2><button class="btn sm" data-act="tab" data-tab="tickets">Alle Tickets →</button></div><div class="list">${sh.length?sh.map(it).join(""):`<div class="empty">Alles erledigt. Neues legen Sie oben mit + an.</div>`}</div>
+  ${wt.length?`<button class="btn" style="width:100%;margin-top:8px" data-act="hzWarte">${st.hzW?"▴":"▾"} Wartet (${wt.length})</button>${st.hzW?`<div class="list">${wt.map(x=>`<div class="item" style="opacity:.6"><div class="head"><b>${esc(x.t)}</b><button class="btn sm" data-act="hz" data-k="${esc(x.k)}" data-v="zurueck">Zurückholen</button></div></div>`).join("")}</div>`:""}`:""}`;
 }
 function startHint(){const o=allUrlaub().filter(a=>a.status==="beantragt").length,run=[],kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0).length;return (o||kr.length||ue)?`<div class="card" style="display:flex;flex-direction:column;gap:6px">${ue?`<button class="btn" data-act="tab" data-tab="geld" style="border-color:#f59e0b">${ue} überfällige Rechnung${ue>1?"en":""} – Erinnerung senden</button>`:""}${o?`<button class="btn" data-act="tab" data-tab="team">${o} offene${o===1?"r":""} Urlaubsantr${o===1?"ag":"äge"} prüfen</button>`:""}${kr.length?`<div class="small">Krank gemeldet: ${kr.map(t=>esc(t.name)).join(", ")}</div>`:""}</div>`:""}
 function vStart(){
@@ -383,8 +398,7 @@ function vStart(){
       <div><b style="font-size:20px;font-weight:300">${eur(ms.aus)}</b><div class="small">Ausgaben</div></div>
       <div><b style="font-size:20px;font-weight:300">${eur(ms.ein-ms.aus)}</b><div class="small">Ergebnis</div></div>
     </div></div>
-  <div class="spread"><h2>Neue Anfragen</h2><button class="btn sm" data-act="tab" data-tab="tickets">Alle Tickets →</button></div>
-  <div class="list">${neu.length?neu.map(tItem).join(""):`<div class="empty">Keine neuen Anfragen. Übernehmen Sie eine Anzeige von Kleinanzeigen, Marktplaats oder Facebook mit „Aus Anzeige übernehmen“.</div>`}</div>`;
+`;
 }
 
 /* Tickets */
@@ -2679,6 +2693,11 @@ document.addEventListener("click",async e=>{
     case"close":closeSheet();st.openTicket=null;break;
     case"newTicket":st.pendingConsent=null;newTicket();break;
     case"fromWa":fromWa();break;
+    case"hzWarte":st.hzW=!st.hzW;render();break;
+    case"hz":{const k=el.dataset.k,v=el.dataset.v,add=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+      if(v==="done"){hzSet(k,{s:"done",t:today()});toast("Erledigt – ausgeblendet")}else if(v==="warte"){hzSet(k,{s:"warte",t:today()});toast("Unter „Wartet“ abgelegt")}else if(v==="zurueck")hzSet(k,null);
+      else if(v==="bis")openSheet(`<div class="spread"><h2>Verschieben auf …</h2><button class="btn sm" data-act="close">Schließen</button></div><div class="card mehrg">${[[1,"Morgen"],[3,"In 3 Tagen"],[7,"Nächste Woche"],[30,"Nächsten Monat"]].map(([n,l])=>`<button class="mehr-row" data-act="hz" data-k="${esc(k)}" data-v="d${n}"><span><b>${l}</b></span><span class="chev">›</span></button>`).join("")}</div>`);
+      else if(/^d\d+$/.test(v))hzSet(k,{s:"bis",d:add(+v.slice(1))});break;}
     case"wnPlus":{const R=(act,t,sub)=>`<button class="mehr-row" data-act="${act}"><span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="chev">›</span></button>`;
       openSheet(`<div class="spread"><h2>Neu anlegen</h2><button class="btn sm" data-act="close">Schließen</button></div><div class="card mehrg" id="wnPlusL">${isChef()?R("newTicket","Neues Ticket","Auftrag von Hand anlegen")+R("fromAd","Aus Anzeige übernehmen","Kleinanzeigen, Marktplaats, Facebook")+R("fromWa","Aus Kunden-Anfrage","WhatsApp oder Formular"):""}${R("scan","Beleg fotografieren","Foto, Screenshot oder PDF – KI liest ihn aus")}${R("stapelOpen","Viele Bons auf einmal","Stapel hochladen")}</div>`);break;}
     case"setRole":st.role=el.dataset.v;st.tab=st.role==="chef"?"start":st.role==="mitarbeiter"?"tickets":"start";st.tf="offen";if(st.role==="kunde")st.k.scr="home";closeSheet();render();window.scrollTo(0,0);break;
