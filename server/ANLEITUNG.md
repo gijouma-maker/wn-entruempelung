@@ -79,6 +79,6 @@ Der Server schaut alle 30 Minuten bei GitHub nach. Gibt es eine neue Version, ho
 ## Optional: Google-Texterkennung für Belege (schneller, liest auch Handschrift)
 - Nur für **Kassenbons und Rechnungen**. Verträge, Ausweise und andere persönliche Unterlagen bleiben immer bei der eigenen KI.
 - Google liest nur den Text (EU-Endpunkt `eu-vision.googleapis.com`), die eigene KI ordnet ihn danach ein. Das spart pro Beleg die langsame Texterkennung auf dem Laptop.
-- Kosten: Die ersten 1000 Bilder pro Monat sind bei Google gratis. Die App hört bei **950 pro Monat** auf und nimmt dann wieder die eigene KI → keine Kosten. Grenze ändern: `GOOGLE_VISION_LIMIT_MONAT=…` (JoumHome und WN zählen getrennt – zusammen unter 1000 bleiben, z. B. je 450).
+- Kosten: Die ersten 1000 Bilder pro Monat sind bei Google gratis. Jede App hört bei **450 pro Monat** auf (JoumHome + WN zusammen 900) und nimmt dann wieder die eigene KI → keine Kosten.
 - Einrichten: Google-Cloud-Konto → Projekt → „Cloud Vision API“ aktivieren → API-Schlüssel erstellen und auf „Cloud Vision API“ beschränken → in `.env` eintragen: `GOOGLE_VISION_KEY=…` → Server neu starten. **Schlüssel nie in den Chat schreiben.**
 - Ohne Schlüssel oder bei Fehlern liest wie bisher DeepSeek-OCR.
