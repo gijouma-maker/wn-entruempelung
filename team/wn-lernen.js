@@ -115,7 +115,7 @@ window.wnStapelAufgaben=function(att){try{
   if(off)att.unshift({t:`Belege werden gelesen: ${n-off} von ${n}`,s:`${z("gespeichert")} gespeichert${z("bereit")?` · ${z("bereit")} unsicher`:""} · du kannst weiterarbeiten`,a:`<button class="btn sm" data-act="stapelOpen">Ansehen</button>`});
   else if(z("bereit"))att.unshift({t:`${z("bereit")} unsichere${z("bereit")>1?"":"r"} Bon${z("bereit")>1?"s":""} – bitte prüfen`,s:S.items.find(i=>i.status==="bereit")?.grund||"KI war sich nicht sicher",a:`<button class="btn sm pri" data-act="stapelPruefen">Prüfen</button>`});
   const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me));
-  if(pr.length)att.unshift({t:pr.length>1?`${pr.length} neue Belege kurz prüfen`:"1 neuer Beleg kurz prüfen",s:`${eurX(pr.reduce((x,b)=>x+(+b.brutto||0),0))} · automatisch gespeichert`,a:`<button class="btn sm pri" data-act="stapelPruefliste">Prüfen</button>`});
+  if(pr.length)att.unshift({t:pr.length>1?`${pr.length} neue Belege kurz prüfen`:"1 neuer Beleg kurz prüfen",s:`${eurX(pr.reduce((x,b)=>x+(+b.brutto||0),0))} · automatisch gespeichert`,a:`<button class="btn sm pri" data-act="stapelOpen">Öffnen</button>`});
 }catch(e){}};
 function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapelOpen(),400);return}
   scan("",{files:[it.file],pre:it.status==="bereit"?it.pre:null,afterSave:async()=>{it.status="gespeichert";it.pre=null;await sichern();oeffne(S.items.find(i=>i.status==="bereit"))}})}
