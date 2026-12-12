@@ -155,7 +155,7 @@ window.WNL={
     ${pr.slice(0,80).map(b=>`<div class="card"><div class="spread"><b>${E(b.haendler||b.kategorie||"Beleg")}</b><b>${eurX(b.brutto)}</b></div><div class="small">${b.datum?D(b.datum):""} · ${E(b.kategorie||"")}${b.privat?` · − ${eurX(b.privat)} privat`:""}${b.ticketId?" · Auftrag zugeordnet":""}</div><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="stapelPasst" data-id="${E(b._id)}">✓ Passt</button><button class="btn sm" data-act="stapelAendern" data-id="${E(b._id)}">Ändern</button></div></div>`).join("")}`)},
   stapelPasst:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,...r}=b;delete r.pruefen;r.kiGeprueft=true;await save("belege",d.id,r);setTimeout(()=>WNL.stapelPruefliste(),150)},
   belegeReset:async()=>{if(!isChef())return;const B=list("belege");const t=prompt(`Wirklich ALLE ${B.length} Belege in WN löschen und den Stapel stoppen?\nDas kann man nicht rückgängig machen.\n\nZum Bestätigen LÖSCHEN eintippen:`);if(String(t||"").trim().toUpperCase()!=="LÖSCHEN"){toast("Abgebrochen – nichts gelöscht");return}
-    S.items=S.items.filter(i=>i.status==="lesen").map(i=>(i.verwerfen=1,i));await sichern();let n=0;for(const b of B){try{await st.db.collection("belege").doc(b._id).delete();n++}catch(e){}}
+    S.items.forEach(i=>i.verwerfen=1);S.items=[];await sichern();let n=0;for(const b of B){try{await st.db.collection("belege").doc(b._id).delete();n++}catch(e){}}
     toast(`${n} Belege gelöscht, Stapel gestoppt`);closeSheet();render()},
   stapelAlleWeg:async(d,el)=>{const pr=list("belege").filter(b=>b.pruefen&&b.ausStapel&&(isChef()||b.von===st.me));if(!pr.length)return;
     if(!confirm(`${pr.length} automatisch gespeicherte, noch nicht geprüfte Belege löschen? Geprüfte Belege bleiben.`))return;
