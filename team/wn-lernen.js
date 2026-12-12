@@ -55,6 +55,7 @@ const offen=()=>S.items.filter(i=>!["gespeichert","uebersprungen","doppelt"].inc
 const tests=()=>S.items.filter(i=>i.test);
 /* Wie JoumHome: sichere Bons speichert die App selbst (Markierung „prüfen“), nur unsichere wartet auf dich */
 const hk=h=>String(h||"").toLowerCase().replace(/[^a-z0-9äöüß]/g,"").slice(0,12);
+const fw=h=>String(h||"").toLowerCase().split(/[^a-z0-9äöüß]+/).filter(Boolean)[0]||"";
 async function anlegen(it){
   const res=it.pre&&it.pre.res;if(!res||res.err||!res.v)return{pruefen:"nicht gelesen"};
   const r={...res.v};if(window.lernAnwenden)lernAnwenden(r);
@@ -72,7 +73,15 @@ async function anlegen(it){
   else return{pruefen:"Betrag fehlt"};
   if(!d.brutto&&!d.privat)return{pruefen:"Betrag 0"};
   if(r.ticketNr){const t=list("tickets").find(x=>String(x.nr)===String(r.ticketNr).replace("#",""));if(t)d.ticketId=t._id}
-  if(list("belege").some(b=>b.datum===d.datum&&Math.abs((+b.brutto||0)-(+d.brutto||0))<0.01&&(!d.haendler||!b.haendler||hk(b.haendler)===hk(d.haendler))))return{doppelt:true};
+  /* Schon vorhanden? Fehlt dort das Foto (von Hand eingetragen), Bon anhängen statt überspringen; anderer Betrag → „Bitte kurz prüfen“ (13.12.2026) */
+  const dup=list("belege").find(b=>b.datum===d.datum&&Math.abs((+b.brutto||0)-(+d.brutto||0))<0.01&&(!d.haendler||!b.haendler||hk(b.haendler)===hk(d.haendler)));
+  const hand=!dup&&list("belege").find(b=>!b.bildId&&!b.ki&&b.datum===d.datum&&b.haendler&&d.haendler&&fw(b.haendler)===fw(d.haendler));
+  const ziel=dup||hand;
+  if(ziel){if(ziel.bildId||it.test)return{doppelt:true};
+    const ids=[];for(const b of (it.pre.imgs||[]))ids.push(await upload(b));const{_id,...r}=ziel;r.bildId=ids[0];r.bildIds=ids;r.bonFp=it.fp||"";
+    if(!r.positionen&&d.positionen)Object.assign(r,{positionen:d.positionen,mwst:d.mwst,mwstSatz:d.mwstSatz});
+    if(hand&&Math.abs((+hand.brutto||0)-(+d.brutto||0))>=0.01){r.abw={brutto:{alt:hand.brutto,neu:d.brutto}};r.abwQuelle="Bon"}
+    await save("belege",ziel._id,r);return{id:ziel._id}}
   if(it.test&&tests().some(o=>o!==it&&o.testD&&o.testD.datum===d.datum&&Math.abs((+o.testD.brutto||0)-(+d.brutto||0))<0.01&&(!d.haendler||!o.testD.haendler||hk(o.testD.haendler)===hk(d.haendler))))return{doppelt:true};
   if(it.test)return{test:true,d};
   const ids=[];for(const b of (it.pre.imgs||[]))ids.push(await upload(b));
@@ -87,7 +96,7 @@ async function sichern(){try{await iSet(offen().map(i=>({id:i.id,file:i.file})))
 async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(x&&x.file&&!S.items.some(i=>i.id===x.id))S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
 const eurX=x=>window.eur?eur(x):(+x||0).toFixed(2)+" €";
 function testBox(){const T=tests();if(!T.length)return "";const z=s=>T.filter(i=>i.status===s).length,l=z("warten")+z("lesen");
-  return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><span class="row" style="gap:6px"><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></span></div>
+  return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><span class="row" style="gap:6px"><button class="btn sm pri" data-act="belegeKopie">📋 Für Claude kopieren</button><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></span></div>
   <div class="small">${l?`${l} werden noch gelesen · `:""}${z("test-ok")} würden automatisch gespeichert · ${z("test-pruefen")} müsstest du prüfen${z("test-doppelt")?` · ${z("test-doppelt")} schon vorhanden`:""}${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}. <b>Es wird nichts gespeichert.</b></div>
   ${T.slice(0,80).map((i,n)=>{const d=i.testD;return `<div class="small" style="padding:6px 0;border-top:1px solid rgba(128,128,128,.2)"><b>Bon ${n+1}</b> · ${TX[i.status]||i.status}${d?` · ${E(d.haendler||"")} ${eurX(d.brutto)} · ${D(d.datum)} · ${E(d.kategorie||"")}${d.privat?` · − ${eurX(d.privat)} privat`:""}`:""}${i.grund&&i.status!=="test-ok"?` · ${E(i.grund)}`:""}</div>`}).join("")}</div>`}
 function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
@@ -115,6 +124,7 @@ window.wnStapelAufgaben=function(att){try{
   const R=S.items.filter(i=>!i.test),z=s=>R.filter(i=>i.status===s).length,n=R.length,off=z("warten")+z("lesen");
   if(off)att.unshift({t:`Belege werden gelesen: ${n-off} von ${n}`,s:`${z("gespeichert")} gespeichert${z("bereit")?` · ${z("bereit")} unsicher`:""} · du kannst weiterarbeiten`,a:`<button class="btn sm" data-act="stapelOpen">Ansehen</button>`});
   else if(z("bereit"))att.unshift({t:`${z("bereit")} unsichere${z("bereit")>1?"":"r"} Bon${z("bereit")>1?"s":""} – bitte prüfen`,s:S.items.find(i=>i.status==="bereit")?.grund||"KI war sich nicht sicher",a:`<button class="btn sm pri" data-act="stapelPruefen">Prüfen</button>`});
+  list("belege").filter(b=>b.abw&&(isChef()||b.von===st.me)).forEach(b=>{const v=b.abw.brutto;if(v)att.unshift({kat:"belege",t:`Bitte kurz prüfen: Beleg ${b.haendler||""} vom ${D(b.datum)}`,s:`Betrag: eingetragen ${eurX(v.alt)} · laut ${b.abwQuelle||"Bon"} ${eurX(v.neu)}`,a:`<button class="btn sm pri" data-act="belegAbwNeu" data-id="${E(b._id)}">Bon übernehmen</button><button class="btn sm" data-act="belegAbwAlt" data-id="${E(b._id)}">Meins behalten</button>`})});
   const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me));
   if(pr.length)att.unshift({t:pr.length>1?`${pr.length} neue Belege kurz prüfen`:"1 neuer Beleg kurz prüfen",s:`${eurX(pr.reduce((x,b)=>x+(+b.brutto||0),0))} · automatisch gespeichert`,a:`<button class="btn sm pri" data-act="stapelOpen">Öffnen</button>`});
 }catch(e){}};
@@ -145,6 +155,8 @@ window.WNL={
   stapelTestKopie:()=>{const T=tests(),txt="WN-Probelauf "+new Date().toLocaleString("de-DE")+" · "+T.length+" Bons\n"+T.map((i,n)=>{const d=i.testD;return `Bon ${n+1}: ${i.status}${d?` | ${d.haendler||"?"} | ${(+d.brutto||0).toFixed(2)} | ${d.datum} | ${d.kategorie||""}${d.privat?` | privat ${(+d.privat).toFixed(2)}`:""}`:""}${i.grund?` | ${i.grund}`:""}`}).join("\n");
     try{navigator.clipboard.writeText(txt);toast("Kopiert – im Claude-Chat einfügen")}catch(e){prompt("Kopieren:",txt)}},
   stapelStop:async()=>{const n=S.items.filter(i=>i.status==="warten"&&!i.test).length;S.items.forEach(i=>{if(i.status==="warten"&&!i.test)i.status="uebersprungen"});await sichern();neu();toast(n+" wartende Bons verworfen")},
+  belegAbwNeu:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,abw,abwQuelle,...r}=b;if(abw?.brutto){r.brutto=abw.brutto.neu;if(r.mwstSatz!=null&&typeof mwstOf==="function")r.mwst=mwstOf(r.brutto,r.mwstSatz)}await save("belege",d.id,r);toast("Übernommen");render()},
+  belegAbwAlt:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,abw,abwQuelle,...r}=b;await save("belege",d.id,r);toast("Deine Werte bleiben");render()},
   stapelTestLeeren:()=>{S.items=S.items.filter(i=>!i.test||i.status==="lesen");neu();toast("Probelauf gelöscht")},
   stapelPruefen:()=>oeffne(S.items.find(i=>i.status==="bereit")),
   stapelPruefliste:()=>{const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).sort((a,b)=>String(b.datum||"").localeCompare(String(a.datum||"")));
