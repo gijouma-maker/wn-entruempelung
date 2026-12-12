@@ -73,13 +73,15 @@ async function anlegen(it){
   if(!d.brutto&&!d.privat)return{pruefen:"Betrag 0"};
   if(r.ticketNr){const t=list("tickets").find(x=>String(x.nr)===String(r.ticketNr).replace("#",""));if(t)d.ticketId=t._id}
   if(list("belege").some(b=>b.datum===d.datum&&Math.abs((+b.brutto||0)-(+d.brutto||0))<0.01&&(!d.haendler||!b.haendler||hk(b.haendler)===hk(d.haendler))))return{doppelt:true};
+  if(it.test&&tests().some(o=>o!==it&&o.testD&&o.testD.datum===d.datum&&Math.abs((+o.testD.brutto||0)-(+d.brutto||0))<0.01&&(!d.haendler||!o.testD.haendler||hk(o.testD.haendler)===hk(d.haendler))))return{doppelt:true};
   if(it.test)return{test:true,d};
   const ids=[];for(const b of (it.pre.imgs||[]))ids.push(await upload(b));
   Object.keys(d).forEach(k=>{if(d[k]===""||d[k]==null)delete d[k]});
-  const id=await save("belege",null,{...d,bildId:ids[0],bildIds:ids,ki:true,von:st.me,erstellt:nowIso(),kiRoh:JSON.stringify(r).slice(0,8000),kiGeprueft:false,pruefen:true,ausStapel:true});
+  const id=await save("belege",null,{...d,bildId:ids[0],bildIds:ids,ki:true,von:st.me,erstellt:nowIso(),bonFp:it.fp||"",kiRoh:JSON.stringify(r).slice(0,8000),kiGeprueft:false,pruefen:true,ausStapel:true});
   if(d.ticketId&&typeof logT==="function")try{await logT(d.ticketId,`Beleg: ${d.haendler||d.kategorie} ${eur(d.brutto)}`)}catch(e){}
   return{id};
 }
+const fpOf=async f=>{ const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer()); return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join(""); };
 let zT=0;function zeig(){neu();clearTimeout(zT);zT=setTimeout(()=>{try{if(st.tab==="start"&&!document.querySelector("#bd.open,.sheet.open"))render()}catch(e){}},400)}
 async function sichern(){try{await iSet(offen().map(i=>({id:i.id,file:i.file})))}catch(e){}}
 async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(x&&x.file&&!S.items.some(i=>i.id===x.id))S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
@@ -96,6 +98,9 @@ function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
 function neu(){const b=document.getElementById("stapelBox");if(b)b.innerHTML=box()}
 async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
   try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";neu();
+    try{it.fp=it.fp||await fpOf(it.file)}catch(e){}
+    if(it.fp&&((!it.test&&list("belege").some(b=>b.bonFp===it.fp))||S.items.some(o=>o!==it&&o.fp===it.fp&&o.fpAn&&!!o.test===!!it.test&&o.status!=="fehler"))){it.status=it.test?"test-doppelt":"doppelt";it.grund="Gleiches Foto schon hochgeladen";it.pre=null;await sichern();zeig();continue}
+    it.fpAn=1;
     try{const imgs=[await compress(it.file,1600)];const res=await wnBelegLesen([it.file],imgs);it.pre={imgs,res};
       if(res?.err)it.status="fehler";
       else{const e=await anlegen(it);if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}

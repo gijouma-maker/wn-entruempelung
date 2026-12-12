@@ -40,6 +40,17 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-c
 nav.tabs .in{width:100%;max-width:560px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 nav.tabs button{background:none;border:0;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mu);cursor:pointer;position:relative}
 nav.tabs button svg{width:22px;height:22px}
+nav.tabs button.navplus{padding:2px 0}nav.tabs button.navplus i{width:48px;height:48px;border-radius:50%;background:#c9a35b;color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(201,163,91,.35)}nav.tabs button.navplus svg{width:24px;height:24px}
+.storys{display:flex;gap:12px;overflow-x:auto;padding:8px 4px 8px;margin:-6px -4px 4px;scrollbar-width:none}.storys::-webkit-scrollbar{display:none}
+.story{flex:none;width:64px;background:none;border:0;padding:0;color:var(--ink);font-size:11px;line-height:1.25;text-align:center;cursor:pointer;font-family:inherit}
+.story .kr{position:relative;width:60px;height:60px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#c9a35b;box-shadow:inset 0 0 0 2px #c9a35b}
+.story.grau .kr{color:var(--mu);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.story.an .kr{background:#c9a35b;color:#111}
+.story .kr svg{width:24px;height:24px}
+.story .bd{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c9a35b;color:#111;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg)}
+.story .av{width:50px;height:50px;border-radius:50%;background:var(--s3);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.story small{display:block;color:var(--mu);font-size:9.5px}
+.story-hint{color:var(--mu);font-size:13px;margin:0 0 10px}
 nav.tabs button[aria-current=page]{color:var(--accL);font-weight:800}
 .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--acc);color:#fff;border-radius:99px;font-size:10px;font-weight:700;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line2);background:transparent;border-radius:12px;padding:9px 14px;font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap;min-height:40px}
@@ -364,7 +375,9 @@ function tabsFor(r){
 function renderNav(){
   const t=tabsFor(st.role);$("#nav").classList.toggle("hide",!t.length);const sb=$("#wnSbar");if(sb)sb.classList.toggle("hide",!t.length||st.role==="kunde");
   const neu=list("tickets").filter(x=>x.status==="Neu").length;
-  $("#navIn").innerHTML=t.map(([k,l])=>`<button data-act="tab" data-tab="${k}" ${st.tab===k?'aria-current="page"':""}>${svg(k)}${l}${k==="tickets"&&neu&&isChef()?`<span class="badge">${neu}</span>`:""}</button>`).join("");
+  const bt=t.map(([k,l])=>`<button data-act="tab" data-tab="${k}" ${st.tab===k?'aria-current="page"':""}>${svg(k)}${l}${k==="tickets"&&neu&&isChef()?`<span class="badge">${neu}</span>`:""}</button>`);
+  if(st.loaded)bt.splice(2,0,`<button class="navplus" data-act="wnPlus" aria-label="Neu anlegen" title="Neu anlegen"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i></button>`);
+  $("#navIn").innerHTML=bt.join("");
 }
 
 /* ---------- Render ---------- */
@@ -375,7 +388,7 @@ function render(){
   m.dir="ltr";document.documentElement.lang="de";
   if(!st.db){m.innerHTML=`<div class="note">Die Datenbank ist in dieser Ansicht nicht erreichbar. Bitte die App über den Link in Claude öffnen und angemeldet sein.</div>`;return}
   if(!st.loaded){m.innerHTML=`<div class="empty">${st.slow?"Daten sind noch nicht erreichbar – bitte Internetverbindung prüfen.":"Daten werden geladen …"}</div>`;return}
-  const T={start:["Heute",()=>vZuTun()+vHeute()+vStart()],tickets:[isChef()?"Tickets":"Meine Aufträge",vTickets],belege:["Belege",vBelege],geld:["Finanzen",vGeld],team:["Team & Firma",vTeam],zeit:["Arbeitszeit",()=>vHeute()+vZeit()],urlaub:["Urlaub & Krankmeldung",vUrlaub],ich:["Mein Bereich",vIch]};
+  const T={start:["Heute",()=>vZuTun()+vStart()],tickets:[isChef()?"Tickets":"Meine Aufträge",vTickets],belege:["Belege",vBelege],geld:["Finanzen",vGeld],team:["Team & Firma",vTeam],zeit:["Arbeitszeit",()=>vHeute()+vZeit()],urlaub:["Urlaub & Krankmeldung",vUrlaub],ich:["Mein Bereich",vIch]};
   const [ti,fn]=T[st.tab]||T.tickets;$("#title").textContent=ti;$("#sub").textContent=(st.firma.name||"WN Entrümpelung")+" · "+({chef:"Chef",mitarbeiter:"Mitarbeiter"}[st.role]);
   m.innerHTML=fn();navPush();if(st.tab==="team"&&isChef())showLogoPrev();try{uiApply()}catch(e){}
   if(st.openTicket&&st.data.tickets[st.openTicket]&&$("#bd").classList.contains("open")&&$("#sheet [data-tk]"))openTicket(st.openTicket,true);
@@ -394,15 +407,25 @@ function hzState(){if(!st.hz){st.hz={};try{st.hz=JSON.parse(localStorage.getItem
 async function hzSet(k,z){hzState();if(z)st.hz[k]=z;else delete st.hz[k];try{localStorage.setItem("wn_heute",JSON.stringify(st.hz))}catch(e){}closeSheet();render();try{await st.db.collection("einstellungen").doc("heute").set(st.hz)}catch(e){}}
 function vZuTun(){
   const att=[],o=allUrlaub().filter(a=>a.status==="beantragt").length,kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0);
-  ue.forEach(x=>att.push({t:`Rechnung überfällig: #${x.t?.nr||""} ${x.t?.kunde?.name||""}`.trim(),s:"Zahlungserinnerung senden",a:`<button class="btn sm" data-act="tab" data-tab="geld">Ansehen</button>`}));
-  if(o)att.push({t:`${o} Urlaubsantr${o===1?"ag":"äge"} prüfen`,s:"Team",a:`<button class="btn sm" data-act="tab" data-tab="team">Prüfen</button>`});
-  kr.forEach(t=>{const m=krankNow(t._id);if(m&&!m.au)att.push({t:`${t.name}: AU fehlt`,s:`krank seit ${fD(m.von)}`,a:`<button class="btn sm" data-act="tab" data-tab="team">Ansehen</button>`})});
-  list("tickets").filter(x=>x.status==="Neu").sort((a,b)=>String(b.erstellt).localeCompare(a.erstellt)).forEach(x=>att.push({t:`Neue Anfrage #${x.nr}: ${x.titel||x.leistung||"Auftrag"}`,s:[x.kunde?.name,x.kunde?.ort].filter(Boolean).join(" · ")||"Kunde",a:`<button class="btn sm pri" data-act="openTicket" data-id="${esc(x._id)}">Öffnen</button>`}));
+  ue.forEach(x=>att.push({kat:"geld",t:`Rechnung überfällig: #${x.t?.nr||""} ${x.t?.kunde?.name||""}`.trim(),s:"Zahlungserinnerung senden",a:`<button class="btn sm" data-act="tab" data-tab="geld">Ansehen</button>`}));
+  if(o)att.push({kat:"team",t:`${o} Urlaubsantr${o===1?"ag":"äge"} prüfen`,s:"Team",a:`<button class="btn sm" data-act="tab" data-tab="team">Prüfen</button>`});
+  kr.forEach(t=>{const m=krankNow(t._id);if(m&&!m.au)att.push({kat:"team",t:`${t.name}: AU fehlt`,s:`krank seit ${fD(m.von)}`,a:`<button class="btn sm" data-act="tab" data-tab="team">Ansehen</button>`})});
+  list("tickets").filter(x=>x.status==="Neu").sort((a,b)=>String(b.erstellt).localeCompare(a.erstellt)).forEach(x=>att.push({kat:"anfragen",t:`Neue Anfrage #${x.nr}: ${x.titel||x.leistung||"Auftrag"}`,s:[x.kunde?.name,x.kunde?.ort].filter(Boolean).join(" · ")||"Kunde",a:`<button class="btn sm pri" data-act="openTicket" data-id="${esc(x._id)}">Öffnen</button>`}));
   if(window.wnStapelAufgaben)window.wnStapelAufgaben(att); // Belege im Hintergrund (wie JoumHome)
   const H=hzState(),T=today(),sh=[],wt=[];att.forEach(x=>{x.k=hzKey(x);const z=H[x.k];if(!z)sh.push(x);else if(z.s==="warte")wt.push(x);else if(z.s==="bis"&&z.d<=T)sh.push(x)});
   const it=x=>`<div class="item"><div class="head"><b>${esc(x.t)}</b></div><div class="meta">${esc(x.s)}</div><div class="row" style="margin-top:6px">${x.a}</div><div class="hzbar"><button data-act="hz" data-k="${esc(x.k)}" data-v="warte">Wartet</button><button data-act="hz" data-k="${esc(x.k)}" data-v="bis">Verschieben</button><button data-act="hz" data-k="${esc(x.k)}" data-v="done">Erledigt</button></div></div>`;
-  return `<div class="spread"><h2>Heute zu tun</h2><button class="btn sm" data-act="tab" data-tab="tickets">Alle Tickets →</button></div><div class="list">${sh.length?sh.map(it).join(""):`<div class="empty">Alles erledigt. Neues legen Sie oben mit + an.</div>`}</div>
-  ${wt.length?`<button class="btn" style="width:100%;margin-top:8px" data-act="hzWarte">${st.hzW?"▴":"▾"} Wartet (${wt.length})</button>${st.hzW?`<div class="list">${wt.map(x=>`<div class="item" style="opacity:.6"><div class="head"><b>${esc(x.t)}</b><button class="btn sm" data-act="hz" data-k="${esc(x.k)}" data-v="zurueck">Zurückholen</button></div></div>`).join("")}</div>`:""}`:""}`;
+  const kat=x=>x.kat||(/Beleg|Bon/i.test(x.t)?"belege":"sonst"),K=st.hzKat||"",KT={anfragen:"Anfragen",geld:"Unbezahlt",team:"Team",belege:"Belege",sonst:"Sonstiges"};
+  const SV=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const KI={alle:SV('<path d="M4 6h16M4 12h16M4 18h10"/>'),anfragen:SV('<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>'),geld:SV('<path d="M4 19h16"/><path d="M4 15l4-6 4 2 4-5 4 4"/>'),team:SV('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/>'),belege:SV('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),sonst:SV('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>'),angebot:SV('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),ticket:SV('<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/>'),stapel:SV('<rect x="5" y="3" width="12" height="16" rx="2"/><path d="M8 21h11V7"/>')};
+  const kreis=(t,ico,n,an,grau,act)=>`<button class="story${an?" an":""}${grau?" grau":""}" ${act}><span class="kr">${ico}${n?`<span class="bd">${n}</span>`:""}</span>${esc(t)}</button>`;
+  const nk=Object.keys(KT).map(k=>({k,t:KT[k],n:sh.filter(x=>kat(x)===k).length})).filter(x=>x.n),ang=list("tickets").filter(x=>x.status==="Angebot gesendet").length;
+  const reihe1=`<div class="storys">${sh.length?kreis("Alle",KI.alle,sh.length,K==="alle",0,'data-act="hzKat" data-k="alle"'):""}${nk.map(x=>kreis(x.t,KI[x.k],x.n,K===x.k,0,`data-act="hzKat" data-k="${x.k}"`)).join("")}${ang?kreis("Angebot offen",KI.angebot,ang,0,0,'data-act="tf" data-v="Angebot gesendet"'):""}${kreis("Beleg",KI.belege,0,0,1,'data-act="scan"')}${kreis("Viele Bons",KI.stapel,0,0,1,'data-act="stapelOpen"')}${isChef()?kreis("Ticket",KI.ticket,0,0,1,'data-act="newTicket"'):""}</div>`;
+  const tl=teamList(),farbe=k=>{const s=doc("status",k)||{},a=absOf(k);return s.arbeitet&&s.pause?["#e0a03a","Pause"]:s.arbeitet?["#3fb37f","arbeitet"]:a?(a.typ==="abwesend"?["#e0a03a","abwesend"]:["#4a8ef0",a.typ]):["var(--line2)","nicht da"]};
+  const reihe2=tl.length?`<h2 class="kcap" style="margin:6px 0 2px">Team heute</h2><div class="storys">${tl.map(t=>{const [c,w]=farbe(t._id);return `<button class="story" data-act="tab" data-tab="team"><span class="kr" style="box-shadow:inset 0 0 0 2.5px ${c}"><span class="av">${esc(String(t.name||"?").slice(0,2).toUpperCase())}</span></span>${esc(String(t.name||"").split(" ")[0])}<small>${esc(w)}</small></button>`}).join("")}</div>`:"";
+  const zeig=K==="alle"?sh:sh.filter(x=>kat(x)===K);
+  return `${reihe1}${reihe2}
+  ${!sh.length?`<div class="empty">Alles erledigt. Neues legen Sie unten mit + an.</div>`:!K?`<div class="story-hint">Goldene Kreise = heute zu tun. Tippen zeigt die Aufgaben.</div>`:`<div class="spread"><h2>${esc(K==="alle"?"Heute zu tun":KT[K])}</h2><button class="btn sm" data-act="tab" data-tab="tickets">Alle Tickets →</button></div><div class="list">${zeig.map(it).join("")}</div>`}
+  ${wt.length&&(!K||K==="alle")?`<button class="btn" style="width:100%;margin-top:8px" data-act="hzWarte">${st.hzW?"▴":"▾"} Wartet (${wt.length})</button>${st.hzW?`<div class="list">${wt.map(x=>`<div class="item" style="opacity:.6"><div class="head"><b>${esc(x.t)}</b><button class="btn sm" data-act="hz" data-k="${esc(x.k)}" data-v="zurueck">Zurückholen</button></div></div>`).join("")}</div>`:""}`:""}`;
 }
 function startHint(){const o=allUrlaub().filter(a=>a.status==="beantragt").length,run=[],kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0).length;return (o||kr.length||ue)?`<div class="card" style="display:flex;flex-direction:column;gap:6px">${ue?`<button class="btn" data-act="tab" data-tab="geld" style="border-color:#f59e0b">${ue} überfällige Rechnung${ue>1?"en":""} – Erinnerung senden</button>`:""}${o?`<button class="btn" data-act="tab" data-tab="team">${o} offene${o===1?"r":""} Urlaubsantr${o===1?"ag":"äge"} prüfen</button>`:""}${kr.length?`<div class="small">Krank gemeldet: ${kr.map(t=>esc(t.name)).join(", ")}</div>`:""}</div>`:""}
 function vStart(){
@@ -1420,7 +1443,7 @@ function designSheet(){
 function renderRole(){const b=$("#roleBar");if(!b||b.classList.contains("hide"))return;b.innerHTML=`<div class="in">${[["chef","Chef","Alles: Tickets, Finanzen, Team"],["mitarbeiter","Mitarbeiter","Aufträge, Zeit, Urlaub"],["kunde","Kunde","Startseite und Anfrage"]].map(([v,l,d])=>`<button data-act="setRole" data-v="${v}" aria-pressed="${st.role===v}" title="${d}">${l}</button>`).join("")}</div>`}
 function renderActs(){renderRole();
   const kunde=st.role==="kunde",a=$("#acts");if(!a)return;
-  a.innerHTML=`${!kunde&&st.loaded?`<button class="rbtn" data-act="wnPlus" aria-label="Neu anlegen" title="Neu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`:""}${!kunde?`<button class="rbtn" data-act="uiLang" aria-label="Sprache">${window.WN_FLAG?window.WN_FLAG(uiLang(),24):uiLang().toUpperCase()}</button>`:""}${!kunde&&st.sample?``:""}${kunde?`<button class="rbtn" data-act="klangs" aria-label="${esc(tr("language"))}: ${esc(kLang().name)}">${window.WN_FLAG?window.WN_FLAG(st.k.lang,24):"DE"}</button>`:""}
+  a.innerHTML=`${!kunde&&st.loaded&&!tabsFor(st.role).length?`<button class="rbtn" data-act="wnPlus" aria-label="Neu anlegen" title="Neu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`:""}${!kunde?`<button class="rbtn" data-act="uiLang" aria-label="Sprache">${window.WN_FLAG?window.WN_FLAG(uiLang(),24):uiLang().toUpperCase()}</button>`:""}${!kunde&&st.sample?``:""}${kunde?`<button class="rbtn" data-act="klangs" aria-label="${esc(tr("language"))}: ${esc(kLang().name)}">${window.WN_FLAG?window.WN_FLAG(st.k.lang,24):"DE"}</button>`:""}
   <button class="rbtn" data-act="kdesign" aria-label="${esc(kunde?tr("designTitle"):"Design")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21v-4a4 4 0 1 1 4 4h-4"/><path d="M21 3a16 16 0 0 0 -12.8 10.2"/><path d="M21 3a16 16 0 0 1 -10.2 12.8"/><path d="M10.6 9a9 9 0 0 1 4.4 4.4"/></svg></button>
   ${window.JH&&window.JH.kontoPanel?`<button class="rbtn" aria-label="Mein Zugang" title="Mein Zugang" onclick="JH.kontoPanel(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></button>`:""}
   ${kunde?`<button class="rbtn" id="readBtn" data-act="kread" aria-pressed="${speaking}" aria-label="${esc(tr("readAloud"))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>`:""}`;
@@ -2719,6 +2742,7 @@ document.addEventListener("click",async e=>{
     case"close":closeSheet();st.openTicket=null;break;
     case"newTicket":st.pendingConsent=null;newTicket();break;
     case"fromWa":fromWa();break;
+    case"hzKat":st.hzKat=st.hzKat===el.dataset.k?"":el.dataset.k;render();break;
     case"hzWarte":st.hzW=!st.hzW;render();break;
     case"hz":{const k=el.dataset.k,v=el.dataset.v,add=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
       if(v==="done"){hzSet(k,{s:"done",t:today()});toast("Erledigt – ausgeblendet")}else if(v==="warte"){hzSet(k,{s:"warte",t:today()});toast("Unter „Wartet“ abgelegt")}else if(v==="zurueck")hzSet(k,null);
