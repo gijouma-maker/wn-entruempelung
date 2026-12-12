@@ -144,7 +144,7 @@ window.WNL={
     try{navigator.clipboard.writeText(txt);toast("Kopiert – im Claude-Chat einfügen")}catch(e){prompt("Kopieren:",txt)}},
   stapelTestKopie:()=>{const T=tests(),txt="WN-Probelauf "+new Date().toLocaleString("de-DE")+" · "+T.length+" Bons\n"+T.map((i,n)=>{const d=i.testD;return `Bon ${n+1}: ${i.status}${d?` | ${d.haendler||"?"} | ${(+d.brutto||0).toFixed(2)} | ${d.datum} | ${d.kategorie||""}${d.privat?` | privat ${(+d.privat).toFixed(2)}`:""}`:""}${i.grund?` | ${i.grund}`:""}`}).join("\n");
     try{navigator.clipboard.writeText(txt);toast("Kopiert – im Claude-Chat einfügen")}catch(e){prompt("Kopieren:",txt)}},
-  stapelStop:async()=>{if(!confirm("Alle wartenden Bons verwerfen? Schon gespeicherte bleiben."))return;const n=S.items.filter(i=>i.status==="warten"&&!i.test).length;S.items.forEach(i=>{if(i.status==="warten"&&!i.test)i.status="uebersprungen"});await sichern();neu();toast(n+" wartende Bons verworfen")},
+  stapelStop:async()=>{const n=S.items.filter(i=>i.status==="warten"&&!i.test).length;S.items.forEach(i=>{if(i.status==="warten"&&!i.test)i.status="uebersprungen"});await sichern();neu();toast(n+" wartende Bons verworfen")},
   stapelTestLeeren:()=>{S.items=S.items.filter(i=>!i.test||i.status==="lesen");neu();toast("Probelauf gelöscht")},
   stapelPruefen:()=>oeffne(S.items.find(i=>i.status==="bereit")),
   stapelPruefliste:()=>{const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).sort((a,b)=>String(b.datum||"").localeCompare(String(a.datum||"")));
@@ -154,8 +154,15 @@ window.WNL={
     <div class="row" style="margin:8px 0"><button class="btn sm" data-act="stapelAllePassen">Alle übernehmen</button><button class="btn sm" data-act="stapelAlleWeg">Alle löschen (waren nur zum Test)</button></div>
     ${pr.slice(0,80).map(b=>`<div class="card"><div class="spread"><b>${E(b.haendler||b.kategorie||"Beleg")}</b><b>${eurX(b.brutto)}</b></div><div class="small">${b.datum?D(b.datum):""} · ${E(b.kategorie||"")}${b.privat?` · − ${eurX(b.privat)} privat`:""}${b.ticketId?" · Auftrag zugeordnet":""}</div><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="stapelPasst" data-id="${E(b._id)}">✓ Passt</button><button class="btn sm" data-act="stapelAendern" data-id="${E(b._id)}">Ändern</button></div></div>`).join("")}`)},
   stapelPasst:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,...r}=b;delete r.pruefen;r.kiGeprueft=true;await save("belege",d.id,r);setTimeout(()=>WNL.stapelPruefliste(),150)},
-  belegeReset:async()=>{if(!isChef())return;const B=list("belege");const t=prompt(`Wirklich ALLE ${B.length} Belege in WN löschen und den Stapel stoppen?\nDas kann man nicht rückgängig machen.\n\nZum Bestätigen LÖSCHEN eintippen:`);if(String(t||"").trim().toUpperCase()!=="LÖSCHEN"){toast("Abgebrochen – nichts gelöscht");return}
-    S.items.forEach(i=>i.verwerfen=1);S.items=[];await sichern();let n=0;for(const b of B){try{await st.db.collection("belege").doc(b._id).delete();n++}catch(e){}}
+  belegeReset:()=>{if(!isChef())return;const B=list("belege"),n=S.items.filter(i=>!["gespeichert","uebersprungen","doppelt"].includes(i.status)).length;
+    openSheet(`<div class="spread"><h2>Alles zurücksetzen</h2><button class="btn sm" data-act="close">Abbrechen</button></div>
+    <div class="card" style="border:1px solid #ef4444"><b>Das wird gelöscht:</b><div class="small" style="margin-top:4px">• alle <b>${B.length} Belege</b> in WN<br>• der Stapel (${n} Bons, die noch warten)<br>Der Lern-Speicher der KI bleibt. Rückgängig geht nicht.</div></div>
+    <label class="small" for="rsIn" style="display:block;margin:10px 0 4px">Zum Bestätigen <b>LÖSCHEN</b> eintippen:</label>
+    <input id="rsIn" autocomplete="off" autocapitalize="characters" placeholder="LÖSCHEN" style="width:100%">
+    <button class="btn big" style="margin-top:10px;background:#ef4444;border-color:#ef4444;color:#fff" data-act="belegeResetJa">🗑 Jetzt alles löschen</button>`);
+    setTimeout(()=>document.getElementById("rsIn")?.focus(),150)},
+  belegeResetJa:async()=>{if(!isChef())return;const v=String(document.getElementById("rsIn")?.value||"").trim().toUpperCase().replace("OE","Ö");if(v!=="LÖSCHEN"&&v!=="LOSCHEN"){toast("Bitte LÖSCHEN eintippen");return}
+    const B=list("belege");S.items.forEach(i=>i.verwerfen=1);S.items=[];await sichern();let n=0;for(const b of B){try{await st.db.collection("belege").doc(b._id).delete();n++}catch(e){}}
     toast(`${n} Belege gelöscht, Stapel gestoppt`);closeSheet();render()},
   stapelAlleWeg:async(d,el)=>{const pr=list("belege").filter(b=>b.pruefen&&b.ausStapel&&(isChef()||b.von===st.me));if(!pr.length)return;
     if(!confirm(`${pr.length} automatisch gespeicherte, noch nicht geprüfte Belege löschen? Geprüfte Belege bleiben.`))return;

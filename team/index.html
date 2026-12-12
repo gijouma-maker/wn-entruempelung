@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark light"><!-- verhindert, dass das Handy (z. B. Samsung-Dunkelmodus) die Farben umkehrt -->
 <meta name="wn-konto" content="knopf">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WN Entrümpelung · Aufträge</title>
 <meta name="theme-color" content="#0B0D11">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
@@ -40,6 +40,9 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-c
 nav.tabs .in{width:100%;max-width:560px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 nav.tabs button{background:none;border:0;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mu);cursor:pointer;position:relative}
 nav.tabs button svg{width:22px;height:22px}
+.btn.btn{white-space:normal;text-align:center;line-height:1.25;overflow-wrap:anywhere;max-width:100%}
+.bkopf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}.bk{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}.bk b{font-size:15px}.bk small{color:var(--mu);font-size:12px}.bk svg{color:#3B82F6}.bk.pri{background:#3B82F6;border-color:#3B82F6;color:#fff}.bk.pri svg,.bk.pri small{color:#fff}.bk.pri small{opacity:.85}
+.bkrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 nav.tabs button.navplus{padding:2px 0}nav.tabs button.navplus i{width:48px;height:48px;border-radius:50%;background:#3B82F6;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(59,130,246,.4)}nav.tabs button.navplus svg{width:24px;height:24px}
 .storys{display:flex;gap:12px;overflow-x:auto;padding:8px 4px 8px;margin:-6px -4px 4px;scrollbar-width:none}.storys::-webkit-scrollbar{display:none}
 .story{flex:none;width:64px;background:none;border:0;padding:0;color:var(--ink);font-size:11px;line-height:1.25;text-align:center;cursor:pointer;font-family:inherit}
@@ -369,7 +372,7 @@ const IC={
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 function tabsFor(r){
   if(r==="chef")return[["start","Heute"],["tickets","Tickets"],["belege","Belege"],["geld","Finanzen"],["team","Team"]];
-  if(r==="mitarbeiter")return[["tickets","Aufträge"],["zeit","Zeit"],["urlaub","Urlaub/Krank"],["belege","Belege"],["ich","Ich"]];
+  if(r==="mitarbeiter")return[["tickets","Aufträge"],["zeit","Zeit"],["urlaub","Urlaub"],["belege","Belege"],["ich","Ich"]];
   return[];
 }
 function renderNav(){
@@ -1120,9 +1123,9 @@ function vBelege(){
   let bs=list("belege");if(!isChef())bs=bs.filter(b=>b.von===st.me);
   bs.sort((a,b)=>String(b.datum).localeCompare(a.datum));
   const ym=today().slice(0,7),sum=bs.filter(b=>!b.storniert&&String(b.datum).startsWith(ym)).reduce((a,b)=>a+(Number(b.brutto)||0),0);
-  return `<button class="btn pri big" data-act="stapelOpen">${svg("cam").replace("<svg","<svg width=20 height=20")} Belege: fotografieren, prüfen, für Claude kopieren</button>
-  <div class="row" style="margin:6px 0"><button class="btn" data-act="lernOpen">Lern-Speicher der KI</button></div>
-  <div class="small">Tanken, Werkzeug, Deponie, Material … Foto machen, die KI erkennt Händler, Datum, Betrag, MwSt und Kategorie. Sie prüfen und speichern.</div>
+  return `<div class="bkopf"><button class="bk pri" data-act="scan">${svg("cam").replace("<svg","<svg width=24 height=24")}<b>Fotografieren</b><small>ein Bon</small></button><button class="bk" data-act="stapelOpen">${svg("belege").replace("<svg","<svg width=24 height=24")}<b>Viele Bons</b><small>hochladen · prüfen</small></button></div>
+  <div class="bkrow"><button class="btn sm" data-act="belegeKopie">📋 Für Claude kopieren</button><button class="btn sm" data-act="lernOpen">Lern-Speicher</button></div>
+  <div class="small">Tanken, Werkzeug, Deponie, Material: Foto machen – die KI liest Händler, Datum, Betrag, MwSt und Kategorie.</div>
   <div class="spread"><h2>${isChef()?"Alle Belege":"Meine Belege"}</h2><span class="small">Diesen Monat: ${eur(sum)}</span></div>
   <div class="list">${bs.length?bs.map(bItem).join(""):`<div class="empty">Noch keine Belege.</div>`}</div>`;
 }
@@ -2835,7 +2838,7 @@ document.addEventListener("click",async e=>{
     case"addNote":{const v=$("#noteIn").value.trim();if(v){await logT(id,"Notiz: "+v);toast("Notiz gespeichert")}break}
     case"delTicket":if(el.dataset.sure){await st.db.collection("tickets").doc(id).delete();closeSheet();toast("Ticket gelöscht")}else{el.dataset.sure="1";el.textContent="Wirklich löschen?"}break;
     case"scan":await scan(el.dataset.ticket||"");break;
-    case"stapelOpen":case"stapelPruefen":case"stapelPruefliste":case"stapelPasst":case"stapelAllePassen":case"stapelAendern":case"stapelTestLeeren":case"stapelTestKopie":case"stapelAlleWeg":case"stapelPrKopie":case"belegeKopie":case"stapelStop":case"belegeReset":case"stapelEinzeln":case"stapelSkip":case"pruefToggle":case"lernOpen":case"lernExport":case"lernLeeren":if(window.WNL&&WNL[el.dataset.act])await WNL[el.dataset.act](el.dataset);break;
+    case"stapelOpen":case"stapelPruefen":case"stapelPruefliste":case"stapelPasst":case"stapelAllePassen":case"stapelAendern":case"stapelTestLeeren":case"stapelTestKopie":case"stapelAlleWeg":case"stapelPrKopie":case"belegeKopie":case"stapelStop":case"belegeReset":case"belegeResetJa":case"stapelEinzeln":case"stapelSkip":case"pruefToggle":case"lernOpen":case"lernExport":case"lernLeeren":if(window.WNL&&WNL[el.dataset.act])await WNL[el.dataset.act](el.dataset);break;
     case"editBeleg":editBeleg(id);break;
     case"saveBeleg":{const d=readBelegPos(readBeleg()),alt=st.data.belege[id]||{};if(alt.storniert||istFest(alt.datum)||istFest(d.datum)){toast("Festgeschriebener Zeitraum – keine Änderung möglich");break}
       const felder=Object.keys(d).filter(k=>JSON.stringify(d[k])!==JSON.stringify(alt[k]));if(!felder.length){toast("Keine Änderung");break}
