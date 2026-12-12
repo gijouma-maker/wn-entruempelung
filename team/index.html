@@ -2811,7 +2811,7 @@ document.addEventListener("click",async e=>{
     case"addNote":{const v=$("#noteIn").value.trim();if(v){await logT(id,"Notiz: "+v);toast("Notiz gespeichert")}break}
     case"delTicket":if(el.dataset.sure){await st.db.collection("tickets").doc(id).delete();closeSheet();toast("Ticket gelöscht")}else{el.dataset.sure="1";el.textContent="Wirklich löschen?"}break;
     case"scan":await scan(el.dataset.ticket||"");break;
-    case"stapelOpen":case"stapelPruefen":case"stapelPruefliste":case"stapelPasst":case"stapelAllePassen":case"stapelAendern":case"stapelEinzeln":case"stapelSkip":case"pruefToggle":case"lernOpen":case"lernExport":case"lernLeeren":if(window.WNL&&WNL[el.dataset.act])await WNL[el.dataset.act](el.dataset);break;
+    case"stapelOpen":case"stapelPruefen":case"stapelPruefliste":case"stapelPasst":case"stapelAllePassen":case"stapelAendern":case"stapelTestLeeren":case"stapelEinzeln":case"stapelSkip":case"pruefToggle":case"lernOpen":case"lernExport":case"lernLeeren":if(window.WNL&&WNL[el.dataset.act])await WNL[el.dataset.act](el.dataset);break;
     case"editBeleg":editBeleg(id);break;
     case"saveBeleg":{const d=readBelegPos(readBeleg()),alt=st.data.belege[id]||{};if(alt.storniert||istFest(alt.datum)||istFest(d.datum)){toast("Festgeschriebener Zeitraum – keine Änderung möglich");break}
       const felder=Object.keys(d).filter(k=>JSON.stringify(d[k])!==JSON.stringify(alt[k]));if(!felder.length){toast("Keine Änderung");break}

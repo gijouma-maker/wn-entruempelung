@@ -50,8 +50,9 @@ function idb(){return new Promise((ok,no)=>{const q=indexedDB.open("wn-stapel",1
 async function iSet(v){const d=await idb();await new Promise(ok=>{const t=d.transaction("f","readwrite");t.objectStore("f").put(v,"stapel");t.oncomplete=ok;t.onerror=ok})}
 async function iGet(){const d=await idb();return new Promise(ok=>{const q=d.transaction("f").objectStore("f").get("stapel");q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}
 const S={items:[],laeuft:false,geladen:false};
-const TX={warten:"⏳ wartet",lesen:"🔍 KI liest …",bereit:"👀 bitte prüfen",fehler:"⚠ nicht lesbar",gespeichert:"💾 gespeichert",doppelt:"↩ schon vorhanden",uebersprungen:"✕ übersprungen"};
-const offen=()=>S.items.filter(i=>!["gespeichert","uebersprungen","doppelt"].includes(i.status));
+const TX={"test-ok":"🧪 würde gespeichert","test-pruefen":"🧪 müsstest du prüfen","test-doppelt":"🧪 schon vorhanden",warten:"⏳ wartet",lesen:"🔍 KI liest …",bereit:"👀 bitte prüfen",fehler:"⚠ nicht lesbar",gespeichert:"💾 gespeichert",doppelt:"↩ schon vorhanden",uebersprungen:"✕ übersprungen"};
+const offen=()=>S.items.filter(i=>!["gespeichert","uebersprungen","doppelt"].includes(i.status)&&!i.test);
+const tests=()=>S.items.filter(i=>i.test);
 /* Wie JoumHome: sichere Bons speichert die App selbst (Markierung „prüfen“), nur unsichere wartet auf dich */
 const hk=h=>String(h||"").toLowerCase().replace(/[^a-z0-9äöüß]/g,"").slice(0,12);
 async function anlegen(it){
@@ -72,6 +73,7 @@ async function anlegen(it){
   if(!d.brutto&&!d.privat)return{pruefen:"Betrag 0"};
   if(r.ticketNr){const t=list("tickets").find(x=>String(x.nr)===String(r.ticketNr).replace("#",""));if(t)d.ticketId=t._id}
   if(list("belege").some(b=>b.datum===d.datum&&Math.abs((+b.brutto||0)-(+d.brutto||0))<0.01&&(!d.haendler||!b.haendler||hk(b.haendler)===hk(d.haendler))))return{doppelt:true};
+  if(it.test)return{test:true,d};
   const ids=[];for(const b of (it.pre.imgs||[]))ids.push(await upload(b));
   Object.keys(d).forEach(k=>{if(d[k]===""||d[k]==null)delete d[k]});
   const id=await save("belege",null,{...d,bildId:ids[0],bildIds:ids,ki:true,von:st.me,erstellt:nowIso(),kiRoh:JSON.stringify(r).slice(0,8000),kiGeprueft:false,pruefen:true,ausStapel:true});
@@ -82,24 +84,29 @@ let zT=0;function zeig(){neu();clearTimeout(zT);zT=setTimeout(()=>{try{if(st.tab
 async function sichern(){try{await iSet(offen().map(i=>({id:i.id,file:i.file})))}catch(e){}}
 async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(x&&x.file&&!S.items.some(i=>i.id===x.id))S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
 const eurX=x=>window.eur?eur(x):(+x||0).toFixed(2)+" €";
-function box(){const z=s=>S.items.filter(i=>i.status===s).length;
-  return `<div class="card"><div class="spread"><b>${S.items.length} Bons im Stapel</b><span class="small">${z("bereit")} bereit</span></div><div class="small">${z("warten")+z("lesen")} warten auf die KI · ${z("gespeichert")} gespeichert${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}</div></div>
+function testBox(){const T=tests();if(!T.length)return "";const z=s=>T.filter(i=>i.status===s).length,l=z("warten")+z("lesen");
+  return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></div>
+  <div class="small">${l?`${l} werden noch gelesen · `:""}${z("test-ok")} würden automatisch gespeichert · ${z("test-pruefen")} müsstest du prüfen${z("test-doppelt")?` · ${z("test-doppelt")} schon vorhanden`:""}${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}. <b>Es wird nichts gespeichert.</b></div>
+  ${T.slice(0,80).map((i,n)=>{const d=i.testD;return `<div class="small" style="padding:6px 0;border-top:1px solid rgba(128,128,128,.2)"><b>Bon ${n+1}</b> · ${TX[i.status]||i.status}${d?` · ${E(d.haendler||"")} ${eurX(d.brutto)} · ${D(d.datum)} · ${E(d.kategorie||"")}${d.privat?` · − ${eurX(d.privat)} privat`:""}`:""}${i.grund&&i.status!=="test-ok"?` · ${E(i.grund)}`:""}</div>`}).join("")}</div>`}
+function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
+  return testBox()+`<div class="card"><div class="spread"><b>${S.items.filter(i=>!i.test).length} Bons im Stapel</b><span class="small">${z("bereit")} bereit</span></div><div class="small">${z("warten")+z("lesen")} warten auf die KI · ${z("gespeichert")} gespeichert${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}</div></div>
   <div class="small" style="margin:6px 0">Sichere Bons speichert die App selbst – du schaust sie unter „Heute“ kurz durch. Nur unsichere musst du hier einzeln prüfen.</div>
   <button class="btn pri big" data-act="stapelPruefen" ${z("bereit")?"":"disabled"}>Unsichere prüfen (${z("bereit")})</button>
-  ${offen().slice(0,60).map(i=>{const v=i.pre?.res?.v;return `<div class="card"><div class="spread"><b>Bon ${S.items.indexOf(i)+1}${v?.haendler?` · ${E(v.haendler)}`:""}</b><span class="small">${TX[i.status]}</span></div>${v?`<div class="small">${v.gesamt!=null?eurX(v.gesamt):""} ${v.datum?D(v.datum):""}</div>`:""}<div class="row"><button class="btn sm" data-act="stapelSkip" data-id="${i.id}">Überspringen</button>${i.status==="bereit"||i.status==="fehler"?`<button class="btn sm" data-act="stapelEinzeln" data-id="${i.id}">Öffnen</button>`:""}</div></div>`}).join("")}`}
+  ${offen().slice(0,60).map(i=>{const v=i.pre?.res?.v;return `<div class="card"><div class="spread"><b>Bon ${S.items.indexOf(i)+1}${v?.haendler?` · ${E(v.haendler)}`:""}</b><span class="small">${TX[i.status]}${i.grund&&i.status==="bereit"?` · ${E(i.grund)}`:""}</span></div>${v?`<div class="small">${v.gesamt!=null?eurX(v.gesamt):""} ${v.datum?D(v.datum):""}</div>`:""}<div class="row"><button class="btn sm" data-act="stapelSkip" data-id="${i.id}">Überspringen</button>${i.status==="bereit"||i.status==="fehler"?`<button class="btn sm" data-act="stapelEinzeln" data-id="${i.id}">Öffnen</button>`:""}</div></div>`}).join("")}`}
 function neu(){const b=document.getElementById("stapelBox");if(b)b.innerHTML=box()}
 async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
   try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";neu();
     try{const imgs=[await compress(it.file,1600)];const res=await wnBelegLesen([it.file],imgs);it.pre={imgs,res};
       if(res?.err)it.status="fehler";
-      else{const e=await anlegen(it);if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
+      else{const e=await anlegen(it);if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
     }catch(e){it.status="fehler"}await sichern();zeig()}}
   finally{S.laeuft=false}
-  const z=s=>S.items.filter(i=>i.status===s).length;
-  if(S.items.length&&!S.items.some(i=>["warten","lesen"].includes(i.status)))toast(`Belege fertig: ${z("gespeichert")} gespeichert${z("bereit")?`, ${z("bereit")} bitte prüfen`:""}${z("doppelt")?`, ${z("doppelt")} doppelt`:""}${z("fehler")?`, ${z("fehler")} nicht lesbar`:""} – siehe „Heute“`);zeig()}
+  const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
+  if(tests().length&&!tests().some(i=>["warten","lesen"].includes(i.status)))toast(`🧪 Probelauf fertig: ${tests().filter(i=>i.status==="test-ok").length} würden gespeichert, ${tests().filter(i=>i.status==="test-pruefen").length} zum Prüfen – nichts gespeichert`);
+  if(S.items.some(i=>!i.test)&&!S.items.some(i=>["warten","lesen"].includes(i.status)))toast(`Belege fertig: ${z("gespeichert")} gespeichert${z("bereit")?`, ${z("bereit")} bitte prüfen`:""}${z("doppelt")?`, ${z("doppelt")} doppelt`:""}${z("fehler")?`, ${z("fehler")} nicht lesbar`:""} – siehe „Heute“`);zeig()}
 /* Für „Heute“: Fortschritt + Prüfliste */
 window.wnStapelAufgaben=function(att){try{
-  const z=s=>S.items.filter(i=>i.status===s).length,n=S.items.length,off=z("warten")+z("lesen");
+  const R=S.items.filter(i=>!i.test),z=s=>R.filter(i=>i.status===s).length,n=R.length,off=z("warten")+z("lesen");
   if(off)att.unshift({t:`Belege werden gelesen: ${n-off} von ${n}`,s:`${z("gespeichert")} gespeichert${z("bereit")?` · ${z("bereit")} unsicher`:""} · du kannst weiterarbeiten`,a:`<button class="btn sm" data-act="stapelOpen">Ansehen</button>`});
   else if(z("bereit"))att.unshift({t:`${z("bereit")} unsichere${z("bereit")>1?"":"r"} Bon${z("bereit")>1?"s":""} – bitte prüfen`,s:S.items.find(i=>i.status==="bereit")?.grund||"KI war sich nicht sicher",a:`<button class="btn sm pri" data-act="stapelPruefen">Prüfen</button>`});
   const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me));
@@ -110,11 +117,15 @@ function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapel
 window.WNL={
   stapelOpen:async()=>{await laden();
     openSheet(`<div class="spread"><h2>Viele Bons auf einmal</h2><button class="btn sm" data-act="close">Schließen</button></div>
-    <div class="small" style="margin-bottom:8px">Bons vorher mit der Handy-Kamera fotografieren (ein Bon pro Foto, QR-Code mit drauf), hier alle auf einmal auswählen – bis zu 200. Die KI liest sie nacheinander im Hintergrund, du prüfst jeden kurz und speicherst. Jede Korrektur landet im Lern-Speicher.</div>
+    <div class="small" style="margin-bottom:8px">Bons vorher mit der Handy-Kamera fotografieren (ein Bon pro Foto, QR-Code mit drauf), hier alle auf einmal auswählen – bis zu 200. Die KI liest sie im Hintergrund, speichert sichere selbst und zeigt dir nur unsichere. Jede Korrektur landet im Lern-Speicher.</div>
     <label class="btn big" style="display:block;text-align:center">📷 Fotos auswählen<input id="stapelIn" type="file" accept="image/*" multiple hidden></label>
+    <label class="btn big" style="display:block;text-align:center;margin-top:8px">🧪 Probelauf – nur testen, nichts speichern<input id="stapelTest" type="file" accept="image/*" multiple hidden></label>
+    <div class="small" style="margin:6px 0">Probelauf: z. B. Bons aus JoumHome nehmen – die KI liest sie und zeigt, was sie speichern würde. Nichts landet in den WN-Belegen (eigene Steuernummer).</div>
     <div id="stapelBox">${box()}</div>`);
     const inp=document.getElementById("stapelIn");if(inp)inp.onchange=async()=>{const fs=[...inp.files].slice(0,200);fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();neu();toast(`${fs.length} Bons im Stapel – KI liest …`);arbeiten()};
+    const ti=document.getElementById("stapelTest");if(ti)ti.onchange=()=>{const fs=[...ti.files].slice(0,100);fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()};
     if(S.items.some(i=>i.status==="warten"))arbeiten()},
+  stapelTestLeeren:()=>{S.items=S.items.filter(i=>!i.test||i.status==="lesen");neu();toast("Probelauf gelöscht")},
   stapelPruefen:()=>oeffne(S.items.find(i=>i.status==="bereit")),
   stapelPruefliste:()=>{const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).sort((a,b)=>String(b.datum||"").localeCompare(String(a.datum||"")));
     if(!pr.length){closeSheet();toast("Alles geprüft ✓");render();return}
