@@ -104,7 +104,7 @@ async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
     it.fpAn=1;
     try{const imgs=[await compress(it.file,1600)];const res=await wnBelegLesen([it.file],imgs);it.pre={imgs,res};
       if(res?.err)it.status="fehler";
-      else{const e=await anlegen(it);if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
+      else if(it.verwerfen){it.status="uebersprungen";it.pre=null}else{const e=await anlegen(it);if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
     }catch(e){it.status="fehler"}await sichern();zeig()}}
   finally{S.laeuft=false}
   const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
@@ -132,7 +132,8 @@ window.WNL={
     <label class="btn big" style="display:block;text-align:center">📷 Fotos auswählen<input id="stapelIn" type="file" accept="image/*" multiple hidden></label>
     <label class="btn big" style="display:block;text-align:center;margin-top:8px">🧪 Probelauf – nur testen, nichts speichern<input id="stapelTest" type="file" accept="image/*" multiple hidden></label>
     <div class="small" style="margin:6px 0">Probelauf: z. B. Bons aus JoumHome nehmen – die KI liest sie und zeigt, was sie speichern würde. Nichts landet in den WN-Belegen (eigene Steuernummer).</div>
-    <div id="stapelBox">${box()}</div>`);
+    <div id="stapelBox">${box()}</div>
+    ${isChef()&&(list("belege").length||S.items.length)?`<div class="card" style="border:1px dashed #ef4444;margin-top:14px"><b>Alles zurücksetzen</b><div class="small" style="margin:4px 0 8px">Nur solange WN noch nicht richtig läuft: stoppt den Stapel und löscht <b>alle ${list("belege").length} Belege</b> in WN (z. B. versehentlich hochgeladene JoumHome-Bons). Der Lern-Speicher der KI bleibt.</div><button class="btn" style="width:100%;color:#ef4444;border-color:#ef4444" data-act="belegeReset">🗑 Alle Belege löschen und Stapel stoppen</button></div>`:""}`);
     const inp=document.getElementById("stapelIn");if(inp)inp.onchange=async()=>{const fs=[...inp.files].slice(0,200);fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();neu();toast(`${fs.length} Bons im Stapel – KI liest …`);arbeiten()};
     const ti=document.getElementById("stapelTest");if(ti)ti.onchange=()=>{const fs=[...ti.files].slice(0,100);fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()};
     if(S.items.some(i=>i.status==="warten"))arbeiten()},
@@ -153,6 +154,9 @@ window.WNL={
     <div class="row" style="margin:8px 0"><button class="btn sm" data-act="stapelAllePassen">Alle übernehmen</button><button class="btn sm" data-act="stapelAlleWeg">Alle löschen (waren nur zum Test)</button></div>
     ${pr.slice(0,80).map(b=>`<div class="card"><div class="spread"><b>${E(b.haendler||b.kategorie||"Beleg")}</b><b>${eurX(b.brutto)}</b></div><div class="small">${b.datum?D(b.datum):""} · ${E(b.kategorie||"")}${b.privat?` · − ${eurX(b.privat)} privat`:""}${b.ticketId?" · Auftrag zugeordnet":""}</div><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="stapelPasst" data-id="${E(b._id)}">✓ Passt</button><button class="btn sm" data-act="stapelAendern" data-id="${E(b._id)}">Ändern</button></div></div>`).join("")}`)},
   stapelPasst:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,...r}=b;delete r.pruefen;r.kiGeprueft=true;await save("belege",d.id,r);setTimeout(()=>WNL.stapelPruefliste(),150)},
+  belegeReset:async()=>{if(!isChef())return;const B=list("belege");const t=prompt(`Wirklich ALLE ${B.length} Belege in WN löschen und den Stapel stoppen?\nDas kann man nicht rückgängig machen.\n\nZum Bestätigen LÖSCHEN eintippen:`);if(String(t||"").trim().toUpperCase()!=="LÖSCHEN"){toast("Abgebrochen – nichts gelöscht");return}
+    S.items=S.items.filter(i=>i.status==="lesen").map(i=>(i.verwerfen=1,i));await sichern();let n=0;for(const b of B){try{await st.db.collection("belege").doc(b._id).delete();n++}catch(e){}}
+    toast(`${n} Belege gelöscht, Stapel gestoppt`);closeSheet();render()},
   stapelAlleWeg:async(d,el)=>{const pr=list("belege").filter(b=>b.pruefen&&b.ausStapel&&(isChef()||b.von===st.me));if(!pr.length)return;
     if(!confirm(`${pr.length} automatisch gespeicherte, noch nicht geprüfte Belege löschen? Geprüfte Belege bleiben.`))return;
     for(const b of pr){try{await st.db.collection("belege").doc(b._id).delete()}catch(e){}}toast(`${pr.length} Test-Belege gelöscht`);closeSheet();render()},
