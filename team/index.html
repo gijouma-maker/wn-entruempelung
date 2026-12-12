@@ -398,6 +398,7 @@ function vZuTun(){
   if(o)att.push({t:`${o} Urlaubsantr${o===1?"ag":"äge"} prüfen`,s:"Team",a:`<button class="btn sm" data-act="tab" data-tab="team">Prüfen</button>`});
   kr.forEach(t=>{const m=krankNow(t._id);if(m&&!m.au)att.push({t:`${t.name}: AU fehlt`,s:`krank seit ${fD(m.von)}`,a:`<button class="btn sm" data-act="tab" data-tab="team">Ansehen</button>`})});
   list("tickets").filter(x=>x.status==="Neu").sort((a,b)=>String(b.erstellt).localeCompare(a.erstellt)).forEach(x=>att.push({t:`Neue Anfrage #${x.nr}: ${x.titel||x.leistung||"Auftrag"}`,s:[x.kunde?.name,x.kunde?.ort].filter(Boolean).join(" · ")||"Kunde",a:`<button class="btn sm pri" data-act="openTicket" data-id="${esc(x._id)}">Öffnen</button>`}));
+  if(window.wnStapelAufgaben)window.wnStapelAufgaben(att); // Belege im Hintergrund (wie JoumHome)
   const H=hzState(),T=today(),sh=[],wt=[];att.forEach(x=>{x.k=hzKey(x);const z=H[x.k];if(!z)sh.push(x);else if(z.s==="warte")wt.push(x);else if(z.s==="bis"&&z.d<=T)sh.push(x)});
   const it=x=>`<div class="item"><div class="head"><b>${esc(x.t)}</b></div><div class="meta">${esc(x.s)}</div><div class="row" style="margin-top:6px">${x.a}</div><div class="hzbar"><button data-act="hz" data-k="${esc(x.k)}" data-v="warte">Wartet</button><button data-act="hz" data-k="${esc(x.k)}" data-v="bis">Verschieben</button><button data-act="hz" data-k="${esc(x.k)}" data-v="done">Erledigt</button></div></div>`;
   return `<div class="spread"><h2>Heute zu tun</h2><button class="btn sm" data-act="tab" data-tab="tickets">Alle Tickets →</button></div><div class="list">${sh.length?sh.map(it).join(""):`<div class="empty">Alles erledigt. Neues legen Sie oben mit + an.</div>`}</div>
@@ -2810,7 +2811,7 @@ document.addEventListener("click",async e=>{
     case"addNote":{const v=$("#noteIn").value.trim();if(v){await logT(id,"Notiz: "+v);toast("Notiz gespeichert")}break}
     case"delTicket":if(el.dataset.sure){await st.db.collection("tickets").doc(id).delete();closeSheet();toast("Ticket gelöscht")}else{el.dataset.sure="1";el.textContent="Wirklich löschen?"}break;
     case"scan":await scan(el.dataset.ticket||"");break;
-    case"stapelOpen":case"stapelPruefen":case"stapelEinzeln":case"stapelSkip":case"pruefToggle":case"lernOpen":case"lernExport":case"lernLeeren":if(window.WNL&&WNL[el.dataset.act])await WNL[el.dataset.act](el.dataset);break;
+    case"stapelOpen":case"stapelPruefen":case"stapelPruefliste":case"stapelPasst":case"stapelAllePassen":case"stapelAendern":case"stapelEinzeln":case"stapelSkip":case"pruefToggle":case"lernOpen":case"lernExport":case"lernLeeren":if(window.WNL&&WNL[el.dataset.act])await WNL[el.dataset.act](el.dataset);break;
     case"editBeleg":editBeleg(id);break;
     case"saveBeleg":{const d=readBelegPos(readBeleg()),alt=st.data.belege[id]||{};if(alt.storniert||istFest(alt.datum)||istFest(d.datum)){toast("Festgeschriebener Zeitraum – keine Änderung möglich");break}
       const felder=Object.keys(d).filter(k=>JSON.stringify(d[k])!==JSON.stringify(alt[k]));if(!felder.length){toast("Keine Änderung");break}
