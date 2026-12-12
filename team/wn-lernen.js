@@ -94,6 +94,7 @@ function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
   return testBox()+`<div class="card"><div class="spread"><b>${S.items.filter(i=>!i.test).length} Bons im Stapel</b><span class="small">${z("bereit")} bereit</span></div><div class="small">${z("warten")+z("lesen")} warten auf die KI · ${z("gespeichert")} gespeichert${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}</div></div>
   <div class="small" style="margin:6px 0">Sichere Bons speichert die App selbst – du schaust sie unter „Heute“ kurz durch. Nur unsichere musst du hier einzeln prüfen.</div>
   <button class="btn pri big" data-act="stapelPruefen" ${z("bereit")?"":"disabled"}>Unsichere prüfen (${z("bereit")})</button>
+  ${z("warten")?`<button class="btn big" style="width:100%;margin-top:8px" data-act="stapelStop">⏹ Stapel stoppen (${z("warten")} wartende verwerfen)</button>`:""}
   ${offen().slice(0,60).map(i=>{const v=i.pre?.res?.v;return `<div class="card"><div class="spread"><b>Bon ${S.items.indexOf(i)+1}${v?.haendler?` · ${E(v.haendler)}`:""}</b><span class="small">${TX[i.status]}${i.grund&&i.status==="bereit"?` · ${E(i.grund)}`:""}</span></div>${v?`<div class="small">${v.gesamt!=null?eurX(v.gesamt):""} ${v.datum?D(v.datum):""}</div>`:""}<div class="row"><button class="btn sm" data-act="stapelSkip" data-id="${i.id}">Überspringen</button>${i.status==="bereit"||i.status==="fehler"?`<button class="btn sm" data-act="stapelEinzeln" data-id="${i.id}">Öffnen</button>`:""}</div></div>`}).join("")}`}
 function neu(){const b=document.getElementById("stapelBox");if(b)b.innerHTML=box()}
 async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
@@ -142,6 +143,7 @@ window.WNL={
     try{navigator.clipboard.writeText(txt);toast("Kopiert – im Claude-Chat einfügen")}catch(e){prompt("Kopieren:",txt)}},
   stapelTestKopie:()=>{const T=tests(),txt="WN-Probelauf "+new Date().toLocaleString("de-DE")+" · "+T.length+" Bons\n"+T.map((i,n)=>{const d=i.testD;return `Bon ${n+1}: ${i.status}${d?` | ${d.haendler||"?"} | ${(+d.brutto||0).toFixed(2)} | ${d.datum} | ${d.kategorie||""}${d.privat?` | privat ${(+d.privat).toFixed(2)}`:""}`:""}${i.grund?` | ${i.grund}`:""}`}).join("\n");
     try{navigator.clipboard.writeText(txt);toast("Kopiert – im Claude-Chat einfügen")}catch(e){prompt("Kopieren:",txt)}},
+  stapelStop:async()=>{if(!confirm("Alle wartenden Bons verwerfen? Schon gespeicherte bleiben."))return;const n=S.items.filter(i=>i.status==="warten"&&!i.test).length;S.items.forEach(i=>{if(i.status==="warten"&&!i.test)i.status="uebersprungen"});await sichern();neu();toast(n+" wartende Bons verworfen")},
   stapelTestLeeren:()=>{S.items=S.items.filter(i=>!i.test||i.status==="lesen");neu();toast("Probelauf gelöscht")},
   stapelPruefen:()=>oeffne(S.items.find(i=>i.status==="bereit")),
   stapelPruefliste:()=>{const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).sort((a,b)=>String(b.datum||"").localeCompare(String(a.datum||"")));
