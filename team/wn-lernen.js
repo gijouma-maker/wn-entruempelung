@@ -87,7 +87,7 @@ async function sichern(){try{await iSet(offen().map(i=>({id:i.id,file:i.file})))
 async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(x&&x.file&&!S.items.some(i=>i.id===x.id))S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
 const eurX=x=>window.eur?eur(x):(+x||0).toFixed(2)+" €";
 function testBox(){const T=tests();if(!T.length)return "";const z=s=>T.filter(i=>i.status===s).length,l=z("warten")+z("lesen");
-  return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><span class="row" style="gap:6px"><button class="btn sm" data-act="stapelTestKopie">Für Claude kopieren</button><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></span></div>
+  return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><span class="row" style="gap:6px"><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></span></div>
   <div class="small">${l?`${l} werden noch gelesen · `:""}${z("test-ok")} würden automatisch gespeichert · ${z("test-pruefen")} müsstest du prüfen${z("test-doppelt")?` · ${z("test-doppelt")} schon vorhanden`:""}${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}. <b>Es wird nichts gespeichert.</b></div>
   ${T.slice(0,80).map((i,n)=>{const d=i.testD;return `<div class="small" style="padding:6px 0;border-top:1px solid rgba(128,128,128,.2)"><b>Bon ${n+1}</b> · ${TX[i.status]||i.status}${d?` · ${E(d.haendler||"")} ${eurX(d.brutto)} · ${D(d.datum)} · ${E(d.kategorie||"")}${d.privat?` · − ${eurX(d.privat)} privat`:""}`:""}${i.grund&&i.status!=="test-ok"?` · ${E(i.grund)}`:""}</div>`}).join("")}</div>`}
 function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
@@ -121,7 +121,12 @@ function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapel
   scan("",{files:[it.file],pre:it.status==="bereit"?it.pre:null,afterSave:async()=>{it.status="gespeichert";it.pre=null;await sichern();oeffne(S.items.find(i=>i.status==="bereit"))}})}
 window.WNL={
   stapelOpen:async()=>{await laden();
-    openSheet(`<div class="spread"><h2>Viele Bons auf einmal</h2><button class="btn sm" data-act="close">Schließen</button></div>
+    const prN=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).length;
+    openSheet(`<div class="spread"><h2>Belege</h2><button class="btn sm" data-act="close">Schließen</button></div>
+    <button class="btn pri big" style="display:block;width:100%;margin-bottom:8px" data-act="scan">📷 Einen Bon fotografieren</button>
+    ${prN?`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>${prN} Beleg${prN>1?"e":""} kurz prüfen</b><button class="btn sm pri" data-act="stapelPruefliste">Jetzt prüfen</button></div>`:""}
+    <button class="btn big" style="display:block;width:100%;margin-bottom:10px" data-act="belegeKopie">📋 Für Claude kopieren</button>
+    <h3 style="margin:6px 0 4px">Viele Bons auf einmal</h3>
     <div class="small" style="margin-bottom:8px">Bons vorher mit der Handy-Kamera fotografieren (ein Bon pro Foto, QR-Code mit drauf), hier alle auf einmal auswählen – bis zu 200. Die KI liest sie im Hintergrund, speichert sichere selbst und zeigt dir nur unsichere. Jede Korrektur landet im Lern-Speicher.</div>
     <label class="btn big" style="display:block;text-align:center">📷 Fotos auswählen<input id="stapelIn" type="file" accept="image/*" multiple hidden></label>
     <label class="btn big" style="display:block;text-align:center;margin-top:8px">🧪 Probelauf – nur testen, nichts speichern<input id="stapelTest" type="file" accept="image/*" multiple hidden></label>
@@ -130,6 +135,11 @@ window.WNL={
     const inp=document.getElementById("stapelIn");if(inp)inp.onchange=async()=>{const fs=[...inp.files].slice(0,200);fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();neu();toast(`${fs.length} Bons im Stapel – KI liest …`);arbeiten()};
     const ti=document.getElementById("stapelTest");if(ti)ti.onchange=()=>{const fs=[...ti.files].slice(0,100);fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()};
     if(S.items.some(i=>i.status==="warten"))arbeiten()},
+  belegeKopie:()=>{const T=tests(),pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)),St=S.items.filter(i=>!i.test);
+    const txt="WN-Belege "+new Date().toLocaleString("de-DE")+"\n\nZum Prüfen ("+pr.length+"):\n"+pr.map((b,n)=>`${n+1}: ${b.haendler||"?"} | ${(+b.brutto||0).toFixed(2)} | ${b.datum} | ${b.kategorie||""}${b.privat?` | privat ${(+b.privat).toFixed(2)}`:""}${(b.positionen||[]).length?` | ${b.positionen.length} Pos.`:""}`).join("\n")
+      +(T.length?"\n\nProbelauf ("+T.length+"):\n"+T.map((i,n)=>{const d=i.testD;return `Bon ${n+1}: ${i.status}${d?` | ${d.haendler||"?"} | ${(+d.brutto||0).toFixed(2)} | ${d.datum} | ${d.kategorie||""}${d.privat?` | privat ${(+d.privat).toFixed(2)}`:""}`:""}${i.grund?` | ${i.grund}`:""}`}).join("\n"):"")
+      +(St.length?"\n\nStapel: "+St.map(i=>i.status+(i.grund?"("+i.grund+")":"")).join(", "):"");
+    try{navigator.clipboard.writeText(txt);toast("Kopiert – im Claude-Chat einfügen")}catch(e){prompt("Kopieren:",txt)}},
   stapelTestKopie:()=>{const T=tests(),txt="WN-Probelauf "+new Date().toLocaleString("de-DE")+" · "+T.length+" Bons\n"+T.map((i,n)=>{const d=i.testD;return `Bon ${n+1}: ${i.status}${d?` | ${d.haendler||"?"} | ${(+d.brutto||0).toFixed(2)} | ${d.datum} | ${d.kategorie||""}${d.privat?` | privat ${(+d.privat).toFixed(2)}`:""}`:""}${i.grund?` | ${i.grund}`:""}`}).join("\n");
     try{navigator.clipboard.writeText(txt);toast("Kopiert – im Claude-Chat einfügen")}catch(e){prompt("Kopieren:",txt)}},
   stapelTestLeeren:()=>{S.items=S.items.filter(i=>!i.test||i.status==="lesen");neu();toast("Probelauf gelöscht")},
@@ -138,7 +148,7 @@ window.WNL={
     if(!pr.length){closeSheet();toast("Alles geprüft ✓");render();return}
     openSheet(`<div class="spread"><h2>Belege prüfen (${pr.length})</h2><button class="btn sm" data-act="close">Schließen</button></div>
     <div class="small">Von der KI automatisch gespeichert. Stimmt alles? „✓ Passt“. Sonst „Ändern“ – die Korrektur merkt sich die KI.</div>
-    <div class="row" style="margin:8px 0"><button class="btn sm" data-act="stapelAllePassen">Alle übernehmen</button><button class="btn sm" data-act="stapelAlleWeg">Alle löschen (waren nur zum Test)</button><button class="btn sm" data-act="stapelPrKopie">Für Claude kopieren</button></div>
+    <div class="row" style="margin:8px 0"><button class="btn sm" data-act="stapelAllePassen">Alle übernehmen</button><button class="btn sm" data-act="stapelAlleWeg">Alle löschen (waren nur zum Test)</button></div>
     ${pr.slice(0,80).map(b=>`<div class="card"><div class="spread"><b>${E(b.haendler||b.kategorie||"Beleg")}</b><b>${eurX(b.brutto)}</b></div><div class="small">${b.datum?D(b.datum):""} · ${E(b.kategorie||"")}${b.privat?` · − ${eurX(b.privat)} privat`:""}${b.ticketId?" · Auftrag zugeordnet":""}</div><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="stapelPasst" data-id="${E(b._id)}">✓ Passt</button><button class="btn sm" data-act="stapelAendern" data-id="${E(b._id)}">Ändern</button></div></div>`).join("")}`)},
   stapelPasst:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,...r}=b;delete r.pruefen;r.kiGeprueft=true;await save("belege",d.id,r);setTimeout(()=>WNL.stapelPruefliste(),150)},
   stapelAlleWeg:async(d,el)=>{const pr=list("belege").filter(b=>b.pruefen&&b.ausStapel&&(isChef()||b.von===st.me));if(!pr.length)return;
