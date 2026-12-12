@@ -40,14 +40,14 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-c
 nav.tabs .in{width:100%;max-width:560px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 nav.tabs button{background:none;border:0;min-height:56px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mu);cursor:pointer;position:relative}
 nav.tabs button svg{width:22px;height:22px}
-nav.tabs button.navplus{padding:2px 0}nav.tabs button.navplus i{width:48px;height:48px;border-radius:50%;background:#c9a35b;color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(201,163,91,.35)}nav.tabs button.navplus svg{width:24px;height:24px}
+nav.tabs button.navplus{padding:2px 0}nav.tabs button.navplus i{width:48px;height:48px;border-radius:50%;background:#3B82F6;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(59,130,246,.4)}nav.tabs button.navplus svg{width:24px;height:24px}
 .storys{display:flex;gap:12px;overflow-x:auto;padding:8px 4px 8px;margin:-6px -4px 4px;scrollbar-width:none}.storys::-webkit-scrollbar{display:none}
 .story{flex:none;width:64px;background:none;border:0;padding:0;color:var(--ink);font-size:11px;line-height:1.25;text-align:center;cursor:pointer;font-family:inherit}
-.story .kr{position:relative;width:60px;height:60px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#c9a35b;box-shadow:inset 0 0 0 2px #c9a35b}
+.story .kr{position:relative;width:60px;height:60px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#E2E8F0;box-shadow:inset 0 0 0 2px #CBD5E1}
 .story.grau .kr{color:var(--mu);box-shadow:inset 0 0 0 1.5px var(--line2)}
-.story.an .kr{background:#c9a35b;color:#111}
+.story.an .kr{background:#3B82F6;color:#fff;box-shadow:none}
 .story .kr svg{width:24px;height:24px}
-.story .bd{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c9a35b;color:#111;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg)}
+.story .bd{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#3B82F6;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg)}
 .story .av{width:50px;height:50px;border-radius:50%;background:var(--s3);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
 .story small{display:block;color:var(--mu);font-size:9.5px}
 .story-hint{color:var(--mu);font-size:13px;margin:0 0 10px}
@@ -424,7 +424,7 @@ function vZuTun(){
   const reihe2=tl.length?`<h2 class="kcap" style="margin:6px 0 2px">Team heute</h2><div class="storys">${tl.map(t=>{const [c,w]=farbe(t._id);return `<button class="story" data-act="tab" data-tab="team"><span class="kr" style="box-shadow:inset 0 0 0 2.5px ${c}"><span class="av">${esc(String(t.name||"?").slice(0,2).toUpperCase())}</span></span>${esc(String(t.name||"").split(" ")[0])}<small>${esc(w)}</small></button>`}).join("")}</div>`:"";
   const zeig=K==="alle"?sh:sh.filter(x=>kat(x)===K);
   return `${reihe1}${reihe2}
-  ${!sh.length?`<div class="empty">Alles erledigt. Neues legen Sie unten mit + an.</div>`:!K?`<div class="story-hint">Goldene Kreise = heute zu tun. Tippen zeigt die Aufgaben.</div>`:`<div class="spread"><h2>${esc(K==="alle"?"Heute zu tun":KT[K])}</h2><button class="btn sm" data-act="tab" data-tab="tickets">Alle Tickets →</button></div><div class="list">${zeig.map(it).join("")}</div>`}
+  ${!sh.length?`<div class="empty">Alles erledigt. Neues legen Sie unten mit + an.</div>`:!K?`<div class="story-hint">Kreise mit Zahl = heute zu tun. Tippen zeigt die Aufgaben.</div>`:`<div class="spread"><h2>${esc(K==="alle"?"Heute zu tun":KT[K])}</h2><button class="btn sm" data-act="tab" data-tab="tickets">Alle Tickets →</button></div><div class="list">${zeig.map(it).join("")}</div>`}
   ${wt.length&&(!K||K==="alle")?`<button class="btn" style="width:100%;margin-top:8px" data-act="hzWarte">${st.hzW?"▴":"▾"} Wartet (${wt.length})</button>${st.hzW?`<div class="list">${wt.map(x=>`<div class="item" style="opacity:.6"><div class="head"><b>${esc(x.t)}</b><button class="btn sm" data-act="hz" data-k="${esc(x.k)}" data-v="zurueck">Zurückholen</button></div></div>`).join("")}</div>`:""}`:""}`;
 }
 function startHint(){const o=allUrlaub().filter(a=>a.status==="beantragt").length,run=[],kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0).length;return (o||kr.length||ue)?`<div class="card" style="display:flex;flex-direction:column;gap:6px">${ue?`<button class="btn" data-act="tab" data-tab="geld" style="border-color:#f59e0b">${ue} überfällige Rechnung${ue>1?"en":""} – Erinnerung senden</button>`:""}${o?`<button class="btn" data-act="tab" data-tab="team">${o} offene${o===1?"r":""} Urlaubsantr${o===1?"ag":"äge"} prüfen</button>`:""}${kr.length?`<div class="small">Krank gemeldet: ${kr.map(t=>esc(t.name)).join(", ")}</div>`:""}</div>`:""}
