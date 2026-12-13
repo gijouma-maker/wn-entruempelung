@@ -76,6 +76,9 @@ nav.tabs button[aria-current=page]{color:var(--accL);font-weight:800}
 .pill{display:inline-flex;align-items:center;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--s3);color:var(--soft);border:1px solid var(--line)}
 .pill.neu{background:var(--acc);color:var(--onAcc);border-color:var(--acc)}
 .pill.akt{background:var(--accBg);color:var(--accL);border-color:var(--accBg)}
+.wnhero{cursor:pointer}.wnbig{display:block;font-family:Montserrat,sans-serif;font-size:clamp(28px,9vw,38px);font-weight:800;color:var(--head);margin:4px 0 6px;font-variant-numeric:tabular-nums}.wnbig.neg{color:#f87171}.wnrow{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mu)}.wnrow b{color:var(--ink);font-weight:600}.wnplan{display:flex;flex-direction:column;gap:2px;margin-top:6px}.wnpl{display:flex;gap:12px;align-items:flex-start;text-align:start;background:none;border:0;border-left:2px solid var(--line);padding:6px 0 6px 10px;color:var(--ink);cursor:pointer;font:inherit}.wnpl.heute{border-left-color:#3B82F6}.wnpl>b{min-width:52px;font-variant-numeric:tabular-nums;color:#3B82F6}.wnpl>span{display:flex;flex-direction:column;min-width:0}.wnplt{font-weight:600}
+.kwidlink{background:none;border:0;color:#FCA5A5;text-decoration:underline;font:inherit;font-size:13px;margin-top:8px;cursor:pointer;padding:0}
+.uchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 .kwidbtn{border:1.5px solid #e05a4f!important;color:#FCA5A5!important;background:rgba(224,90,79,.08)!important;width:100%}.kwidok{background:#e05a4f!important;color:#fff!important;border-color:#e05a4f!important;width:100%}.kwidfuss{text-align:center;margin:14px 0 2px;color:var(--soft)}.kwidfuss a{color:#FCA5A5;text-decoration:underline}
 .kpi:has(.kpic){display:flex;align-items:center;gap:10px}.kpic{flex:none;width:42px;height:42px;border-radius:50%;border:1.5px solid #CBD5E1;background:rgba(59,130,246,.12);color:#3B82F6;display:flex;align-items:center;justify-content:center}.kpic svg{width:24px;height:24px}.kpit{display:flex;flex-direction:column;min-width:0}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -436,21 +439,26 @@ function vZuTun(){
 }
 function startHint(){const o=allUrlaub().filter(a=>a.status==="beantragt").length,run=[],kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0).length;return (o||kr.length||ue)?`<div class="card" style="display:flex;flex-direction:column;gap:6px">${ue?`<button class="btn" data-act="tab" data-tab="geld" style="border-color:#f59e0b">${ue} überfällige Rechnung${ue>1?"en":""} – Erinnerung senden</button>`:""}${o?`<button class="btn" data-act="tab" data-tab="team">${o} offene${o===1?"r":""} Urlaubsantr${o===1?"ag":"äge"} prüfen</button>`:""}${kr.length?`<div class="small">Krank gemeldet: ${kr.map(t=>esc(t.name)).join(", ")}</div>`:""}</div>`:""}
 function vStart(){
-  const t=list("tickets"),ym=today().slice(0,7),ms=monthSum(ym);
+  const t=list("tickets"),ym=today().slice(0,7),ms=monthSum(ym),y=ym.slice(0,4),nowM=+ym.slice(5,7);
   const c=s=>t.filter(x=>x.status===s).length;
-  const neu=t.filter(x=>x.status==="Neu").sort((a,b)=>String(b.erstellt).localeCompare(a.erstellt)).slice(0,5);
-  return `  <div class="kpis">
+  let jE=0;for(let m=1;m<=nowM;m++){const x=monthSum(`${y}-${String(m).padStart(2,"0")}`);jE+=x.ein-x.aus}
+  const erg=ms.ein-ms.aus,heute=today();
+  const plan=t.filter(x=>x.termin&&String(x.termin).slice(0,10)>=heute&&!["Erledigt","Bezahlt","Storniert","Abgelehnt"].includes(x.status)).sort((a,b)=>String(a.termin).localeCompare(String(b.termin))).slice(0,4);
+  const zeit=x=>{const d=String(x.termin);return d.slice(0,10)===heute?(d.slice(11,16)||"heute"):fD(d.slice(0,10)).slice(0,6)+(d.slice(11,16)?" "+d.slice(11,16):"")};
+  return `<section class="card wnhero" data-act="tab" data-tab="geld" role="button" tabindex="0">
+    <div class="spread"><span class="small">${MONATE[new Date().getMonth()]} ${y} · bisher verdient</span><span class="small">Finanzen ›</span></div>
+    <b class="wnbig ${erg<0?"neg":""}">${erg<0?"−":""}${eur(Math.abs(erg))}</b>
+    <div class="wnrow"><span>Einnahmen <b>${eur(ms.ein)}</b></span><span>Ausgaben <b>${eur(ms.aus)}</b></span><span>Jahr ${y} <b>${eur(jE)}</b></span></div>
+  </section>
+  <section class="card"><div class="spread"><h3>${plan.length?"Als Nächstes":"Tagesplan"}</h3><button class="btn sm" data-act="tab" data-tab="tickets">Alle ›</button></div>
+    ${plan.length?`<div class="wnplan">${plan.map(x=>`<button class="wnpl ${String(x.termin).slice(0,10)===heute?"heute":""}" data-act="openTicket" data-id="${esc(x._id)}"><b>${esc(zeit(x))}</b><span><span class="wnplt">${esc(x.titel||x.leistung||"Auftrag")}${x.kunde?.name?" · "+esc(x.kunde.name):""}</span><span class="small">${esc([x.kunde?.ort,(x.zugewiesen||[]).length?(x.zugewiesen.length+" Leute"):"noch niemand eingeteilt",x.angebot?eur(x.angebot):""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div>`:`<p class="small">Keine Termine geplant. Termine trägst du im Auftrag ein.</p>`}
+  </section>
+  <div class="kpis">
     <button class="kpi" data-act="tf" data-v="Neu"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/><path d="M21 6.7a11 11 0 0 0 -2.8 -3.7"/><path d="M3 6.7a11 11 0 0 1 2.8 -3.7"/></svg></i><span class="kpit"><b>${c("Neu")}</b><span>Neue Anfragen</span></span></button>
     <button class="kpi" data-act="tf" data-v="Angebot gesendet"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M14.5 11.4a2.6 2.9 0 1 0 0 4.2"/><path d="M9.5 13h3.5"/><path d="M9.5 14.9h3"/></svg></i><span class="kpit"><b>${c("Angebot gesendet")}</b><span>Angebot offen</span></span></button>
     <button class="kpi" data-act="tf" data-v="In Arbeit"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/></svg></i><span class="kpit"><b>${c("Angenommen")+c("In Arbeit")}</b><span>Angenommen / in Arbeit</span></span></button>
     <button class="kpi" data-act="tf" data-v="Erledigt"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.2 7a6 7 0 1 0 0 10"/><path d="M13 10h-8m0 4h8"/><path d="M3 3l18 18"/></svg></i><span class="kpit"><b>${c("Erledigt")}</b><span>Erledigt, nicht bezahlt</span></span></button>
   </div>
-  <div class="card"><div class="spread"><h3>${MONATE[new Date().getMonth()]} ${new Date().getFullYear()}</h3><button class="btn sm" data-act="tab" data-tab="geld">Finanzen →</button></div>
-    <div class="kpis" style="margin-top:10px;grid-template-columns:repeat(3,1fr)">
-      <div><b style="font-size:20px;font-weight:300">${eur(ms.ein)}</b><div class="small">Einnahmen</div></div>
-      <div><b style="font-size:20px;font-weight:300">${eur(ms.aus)}</b><div class="small">Ausgaben</div></div>
-      <div><b style="font-size:20px;font-weight:300">${eur(ms.ein-ms.aus)}</b><div class="small">Ergebnis</div></div>
-    </div></div>
 `;
 }
 
@@ -863,10 +871,16 @@ function uNewDialog(){
   openSheet(`<div class="spread"><h2>Urlaub beantragen</h2><button class="btn sm" data-act="close">Schließen</button></div>
   <div class="fields"><div class="field"><label for="u_v">Von</label><input id="u_v" type="date" value="${today()}"></div><div class="field"><label for="u_b">Bis</label><input id="u_b" type="date" value="${today()}"></div>
   <div class="field"><label for="u_a">Art</label><select id="u_a">${UART.map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label for="u_n">Notiz (optional)</label><input id="u_n" placeholder="z. B. Hochzeit Bruder"></div></div>
+  <div class="uchips">${[["morgen","Morgen"],["fr","Nächsten Freitag"],["woche","Nächste Woche"],["2wo","2 Wochen ab Mo"]].map(([k,l])=>`<button class="btn sm" data-uq="${k}">${l}</button>`).join("")}</div>
   <div id="u_info" class="small"></div>
   <button class="btn pri big" data-act="uSave">Antrag senden</button>`);
   const upd=()=>{const v=$("#u_v").value,b=$("#u_b").value;if(!v||!b||b<v){$("#u_info").textContent="Bitte ein gültiges Datum wählen.";return}const n=workdays(v,b),ov=overlap(v,b,meKey());$("#u_info").innerHTML=`${n} Arbeitstage (Mo–Fr).${ov.length?`<div class="note" style="margin-top:8px">Im selben Zeitraum sind schon weg: ${ov.map(a=>`${esc(maName(a.key))} (${esc(fD(a.von))}–${esc(fD(a.bis))}, ${esc(a.status)})`).join(", ")}</div>`:""}`};
-  $("#u_v").onchange=$("#u_b").onchange=upd;upd();
+  $("#u_v").onchange=()=>{if($("#u_b").value<$("#u_v").value)$("#u_b").value=$("#u_v").value;upd()};$("#u_b").onchange=upd;
+  const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+  document.querySelectorAll("[data-uq]").forEach(b=>b.onclick=()=>{const h=new Date(),wd=h.getDay(),mo=add(h,((8-wd)%7)||7);let v,bi;
+    if(b.dataset.uq==="morgen"){v=bi=add(h,1)}else if(b.dataset.uq==="fr"){v=bi=add(h,((5-wd+7)%7)||7)}else if(b.dataset.uq==="woche"){v=mo;bi=add(mo,4)}else{v=mo;bi=add(mo,11)}
+    $("#u_v").value=iso(v);$("#u_b").value=iso(bi);upd()});
+  upd();
 }
 async function uSave(){
   const v=$("#u_v").value,b=$("#u_b").value;if(!v||!b||b<v){toast("Bitte gültiges Datum wählen");return}
@@ -1335,8 +1349,9 @@ function kTitle(){const k=st.k;if(k.scr==="req")return[tr(k.step===1?"s1Title":k
 
 /* ===== Widerrufs-Button (§ 356a BGB, Variante F: groß beim Auftrag + immer in der Fußzeile; 2 Schritte + Eingangsbestätigung) ===== */
 const WTX={de:{btn:"Vertrag widerrufen",hint:"Innerhalb von 14 Tagen nach Vertragsschluss ohne Angabe von Gründen möglich.",fuss:"Impressum · Datenschutz",tit:"Vertrag widerrufen",intro:"Bitte die Angaben prüfen. Mit „Widerruf bestätigen“ erklären Sie den Widerruf.",name:"Ihr Name",kontakt:"Telefon oder E-Mail für die Eingangsbestätigung",vertrag:"Welcher Vertrag? (Auftrag/Leistung, Nr.)",datum:"Vertrag geschlossen am",ok:"Widerruf bestätigen",zur:"Zurück",fehlt:"Bitte Name, Kontakt und Vertrag ausfüllen",dtit:"Widerruf erklärt",dtxt:"Ihr Widerruf wurde am {z} Uhr in der App erstellt. Er geht jetzt an WN – bitte in WhatsApp bzw. E-Mail auf „Senden“ tippen. WN bestätigt Ihnen den Eingang mit Datum und Uhrzeit.",wa:"Per WhatsApp senden",mail:"Per E-Mail senden",nochmal:"Nachricht erneut öffnen"},
+ en:{btn:"Withdraw from contract",hint:"Possible within 14 days of conclusion without giving reasons.",fuss:"Imprint · Privacy",tit:"Withdraw from contract",intro:"Please check the details. Tapping “Confirm withdrawal” declares your withdrawal.",name:"Your name",kontakt:"Phone or e-mail for the receipt confirmation",vertrag:"Which contract? (order/service, no.)",datum:"Contract concluded on",ok:"Confirm withdrawal",zur:"Back",fehlt:"Please fill in name, contact and contract",dtit:"Withdrawal declared",dtxt:"Your withdrawal was created in the app on {z}. It now goes to WN – please tap “Send” in WhatsApp or e-mail. WN will confirm receipt with date and time.",wa:"Send via WhatsApp",mail:"Send via e-mail",nochmal:"Open message again"},
  nl:{btn:"Overeenkomst herroepen",hint:"Binnen 14 dagen na het sluiten zonder opgave van redenen mogelijk.",fuss:"Colofon · Privacy",tit:"Overeenkomst herroepen",intro:"Controleer de gegevens. Met „Herroeping bevestigen” verklaart u de herroeping.",name:"Uw naam",kontakt:"Telefoon of e-mail voor de ontvangstbevestiging",vertrag:"Welke overeenkomst? (opdracht/dienst, nr.)",datum:"Overeenkomst gesloten op",ok:"Herroeping bevestigen",zur:"Terug",fehlt:"Vul naam, contact en overeenkomst in",dtit:"Herroeping verklaard",dtxt:"Uw herroeping is op {z} in de app aangemaakt. Ze gaat nu naar WN – tik in WhatsApp of e-mail op „Verzenden”. WN bevestigt de ontvangst met datum en tijd.",wa:"Via WhatsApp verzenden",mail:"Via e-mail verzenden",nochmal:"Bericht opnieuw openen"}};
-const WT=(k,v)=>{const L=WTX[st.k?.lang==="nl"?"nl":"de"];let x=L[k]||WTX.de[k]||k;if(v)for(const a in v)x=x.replace("{"+a+"}",v[a]);return x};
+const WT=(k,v)=>{const L=WTX[WTX[st.k?.lang]?st.k.lang:(st.k?.lang&&st.k.lang!=="de"?"en":"de")];let x=L[k]||WTX.de[k]||k;if(v)for(const a in v)x=x.replace("{"+a+"}",v[a]);return x};
 function kWidFuss(){return `<p class="kwidfuss small"><span>${esc(WT("fuss"))}</span> · <a href="#" data-act="kgo" data-s="wid">${esc(WT("btn"))}</a></p>`}
 function kWid(){const o=st.k.orders?.find(x=>x.id===st.k.oid)||st.k.orders?.[0],d=o?.d||{};
   return `<section class="card"><h2 class="kcap" style="margin-bottom:6px">↩ ${esc(WT("tit"))}</h2><p class="small" style="color:var(--soft)">${esc(WT("intro"))}</p>
@@ -1355,7 +1370,10 @@ function vKunde(){const k=st.k;return k.scr==="wid"?kWid():k.scr==="widok"?kWidO
 function kNav(){const cur=st.k.scr==="order"?"orders":st.k.scr;return `${kWidFuss()}<nav class="knav" aria-label="Navigation">${[["home","home","nav_home"],["req","plus","requestOffer"],["orders","list","orders"]].map(([s,i,l])=>`<button data-act="kgo" data-s="${s}" ${cur===s?'aria-current="page"':""}>${kic(KI[i])}<span>${esc(kPlain(tr(l)))}</span></button>`).join("")}</nav>`}
 function kHome(){
   const last=st.k.orders[0];
-  return `<section class="card khero">
+  return `${last?`<section class="card kmein"><div class="spread"><b>${esc(tr("orderNo",{n:last.no}))}</b><span class="small">${esc(tr("st0"))}</span></div>
+   <span class="small" style="display:block;margin:2px 0 8px">${esc(last.d.services.map(x=>kPlain(tr("svc_"+x))).join(", "))}</span>
+   <div class="krow2"><button class="btn" data-act="kopen" data-id="${last.id}">${kic(KI.list,18)}${esc(tr("orders"))}</button><button class="btn" data-act="kwa">${kic(KI.chat,18)}${esc(tr("whatsapp"))}</button></div>
+   <button class="kwidlink" data-act="kgo" data-s="wid">↩ ${esc(WT("btn"))}</button></section>`:""}<section class="card khero">
    <button class="kheroimg" data-act="klb" data-i="0" aria-label="${esc(tr("vehicle"))}"><img src="${kVimg(0)}" alt="${esc(st.firma.name||"WN Entrümpelung")} – ${esc(tr("vehicle"))}"></button>
    <h1 class="kh1">${esc(tr("heroTitle"))}</h1><p class="small" style="color:var(--soft);font-size:14px">${esc(tr("heroText"))}</p>
    <button class="btn pri big" data-act="knew">${kic(KI.plus,20)}${esc(tr("requestOffer"))}</button>
@@ -2785,7 +2803,7 @@ document.addEventListener("click",async e=>{
       else if(v==="bis")openSheet(`<div class="spread"><h2>Verschieben auf …</h2><button class="btn sm" data-act="close">Schließen</button></div><div class="card mehrg">${[[1,"Morgen"],[3,"In 3 Tagen"],[7,"Nächste Woche"],[30,"Nächsten Monat"]].map(([n,l])=>`<button class="mehr-row" data-act="hz" data-k="${esc(k)}" data-v="d${n}"><span><b>${l}</b></span><span class="chev">›</span></button>`).join("")}</div>`);
       else if(/^d\d+$/.test(v))hzSet(k,{s:"bis",d:add(+v.slice(1))});break;}
     case"wnPlus":{const R=(act,t,sub)=>`<button class="mehr-row" data-act="${act}"><span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="chev">›</span></button>`;
-      openSheet(`<div class="spread"><h2>Neu anlegen</h2><button class="btn sm" data-act="close">Schließen</button></div><div class="card mehrg" id="wnPlusL">${isChef()?R("newTicket","Neues Ticket","Auftrag von Hand anlegen")+R("fromAd","Aus Anzeige übernehmen","Kleinanzeigen, Marktplaats, Facebook")+R("fromWa","Aus Kunden-Anfrage","WhatsApp oder Formular"):""}${R("scan","Beleg fotografieren","Foto, Screenshot oder PDF – alles Weitere unter „Belege“")}</div>`);break;}
+      openSheet(`<div class="spread"><h2>Neu anlegen</h2><button class="btn sm" data-act="close">Schließen</button></div><div class="card mehrg" id="wnPlusL">${isChef()?R("newTicket","Neues Ticket","Auftrag von Hand anlegen")+R("fromAd","Aus Anzeige übernehmen","Kleinanzeigen, Marktplaats, Facebook")+R("fromWa","Aus Kunden-Anfrage","WhatsApp oder Formular"):""}${R("scan","Beleg fotografieren","Foto, Screenshot oder PDF – alles Weitere unter „Belege“")}${isChef()?"":R("uNew","Urlaub beantragen","Zeitraum wählen, Chef bekommt den Antrag")+R("kNew","Krank melden","Chef wird sofort informiert")}</div>`);break;}
     case"setRole":st.role=el.dataset.v;st.tab=st.role==="chef"?"start":st.role==="mitarbeiter"?"tickets":"start";st.tf="offen";if(st.role==="kunde")st.k.scr="home";closeSheet();render();window.scrollTo(0,0);break;
     case"waClip":try{const t=await navigator.clipboard.readText();$("#waText").value=t;if(t)waGo();else toast("Zwischenablage ist leer")}catch(_){toast("Kein Zugriff auf die Zwischenablage – bitte lange drücken und Einfügen wählen")}break;
     case"kNew":kNewDialog();break;
