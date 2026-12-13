@@ -89,6 +89,7 @@ nav.tabs button[aria-current=page]{color:var(--accL);font-weight:800}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:560px){.kpis{grid-template-columns:repeat(4,1fr)}}
 .kpi{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:start;color:var(--ink)}
+.kpi[aria-pressed="true"]{border-color:#3B82F6;box-shadow:0 0 0 1px #3B82F6 inset}
 .kpi b{display:block;font-family:Montserrat,sans-serif;font-size:26px;font-weight:800;color:var(--head);font-variant-numeric:tabular-nums}
 .kpi span{color:var(--mu);font-size:12px}
 .seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -460,6 +461,15 @@ function vZuTun(){
   ${wt.length&&(!K||K==="alle")?`<button class="btn" style="width:100%;margin-top:8px" data-act="hzWarte">${st.hzW?"▴":"▾"} Wartet (${wt.length})</button>${st.hzW?`<div class="list">${wt.map(x=>`<div class="item" style="opacity:.6"><div class="head"><b>${esc(x.t)}</b><button class="btn sm" data-act="hz" data-k="${esc(x.k)}" data-v="zurueck">Zurückholen</button></div></div>`).join("")}</div>`:""}`:""}`;
 }
 function startHint(){const o=allUrlaub().filter(a=>a.status==="beantragt").length,run=[],kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0).length;return (o||kr.length||ue)?`<div class="card" style="display:flex;flex-direction:column;gap:6px">${ue?`<button class="btn" data-act="tab" data-tab="geld" style="border-color:#f59e0b">${ue} überfällige Rechnung${ue>1?"en":""} – Erinnerung senden</button>`:""}${o?`<button class="btn" data-act="tab" data-tab="team">${o} offene${o===1?"r":""} Urlaubsantr${o===1?"ag":"äge"} prüfen</button>`:""}${kr.length?`<div class="small">Krank gemeldet: ${kr.map(t=>esc(t.name)).join(", ")}</div>`:""}</div>`:""}
+/* Status-Kacheln (eine Funktion für Start + Tickets, 13.12.): Antippen filtert die Tickets, nochmal tippen hebt den Filter auf */
+const KFILTER={k_neu:x=>x.status==="Neu",k_angebot:x=>x.status==="Angebot gesendet",k_arbeit:x=>x.status==="Angenommen"||x.status==="In Arbeit",k_unbezahlt:x=>x.status==="Erledigt"};
+function kpiKacheln(akt){const t=list("tickets"),c=s=>t.filter(x=>x.status===s).length;
+  return `<div class="kpis">
+    <button class="kpi" data-act="kfilter" data-v="k_neu" aria-pressed="${akt==="k_neu"}"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/><path d="M21 6.7a11 11 0 0 0 -2.8 -3.7"/><path d="M3 6.7a11 11 0 0 1 2.8 -3.7"/></svg></i><span class="kpit"><b>${c("Neu")}</b><span>Neue Anfragen</span></span></button>
+    <button class="kpi" data-act="kfilter" data-v="k_angebot" aria-pressed="${akt==="k_angebot"}"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M14.5 11.4a2.6 2.9 0 1 0 0 4.2"/><path d="M9.5 13h3.5"/><path d="M9.5 14.9h3"/></svg></i><span class="kpit"><b>${c("Angebot gesendet")}</b><span>Angebot offen</span></span></button>
+    <button class="kpi" data-act="kfilter" data-v="k_arbeit" aria-pressed="${akt==="k_arbeit"}"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/></svg></i><span class="kpit"><b>${c("Angenommen")+c("In Arbeit")}</b><span>Angenommen / in Arbeit</span></span></button>
+    <button class="kpi" data-act="kfilter" data-v="k_unbezahlt" aria-pressed="${akt==="k_unbezahlt"}"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.2 7a6 7 0 1 0 0 10"/><path d="M13 10h-8m0 4h8"/><path d="M3 3l18 18"/></svg></i><span class="kpit"><b>${c("Erledigt")}</b><span>Erledigt, nicht bezahlt</span></span></button>
+  </div>`}
 function vStart(){
   const t=list("tickets"),ym=today().slice(0,7),ms=monthSum(ym),y=ym.slice(0,4),nowM=+ym.slice(5,7);
   const c=s=>t.filter(x=>x.status===s).length;
@@ -483,12 +493,7 @@ function vStart(){
   <section class="card"><div class="spread"><h3>${plan.length?"Als Nächstes":"Tagesplan"}</h3><button class="btn sm" data-act="tab" data-tab="tickets">Alle ›</button></div>
     ${plan.length?`<div class="wnplan">${plan.map(x=>`<button class="wnpl ${String(x.termin).slice(0,10)===heute?"heute":""}" data-act="openTicket" data-id="${esc(x._id)}"><b>${esc(zeit(x))}</b><span><span class="wnplt">${esc(x.titel||x.leistung||"Auftrag")}${x.kunde?.name?" · "+esc(x.kunde.name):""}</span><span class="small">${esc([x.kunde?.ort,(x.zugewiesen||[]).length?(x.zugewiesen.length+" Leute"):"noch niemand eingeteilt",x.angebot?eur(x.angebot):""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div>`:`<p class="small">Keine Termine geplant. Termine trägst du im Auftrag ein.</p>`}
   </section>
-  <div class="kpis">
-    <button class="kpi" data-act="tf" data-v="Neu"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/><path d="M21 6.7a11 11 0 0 0 -2.8 -3.7"/><path d="M3 6.7a11 11 0 0 1 2.8 -3.7"/></svg></i><span class="kpit"><b>${c("Neu")}</b><span>Neue Anfragen</span></span></button>
-    <button class="kpi" data-act="tf" data-v="Angebot gesendet"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M14.5 11.4a2.6 2.9 0 1 0 0 4.2"/><path d="M9.5 13h3.5"/><path d="M9.5 14.9h3"/></svg></i><span class="kpit"><b>${c("Angebot gesendet")}</b><span>Angebot offen</span></span></button>
-    <button class="kpi" data-act="tf" data-v="In Arbeit"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/></svg></i><span class="kpit"><b>${c("Angenommen")+c("In Arbeit")}</b><span>Angenommen / in Arbeit</span></span></button>
-    <button class="kpi" data-act="tf" data-v="Erledigt"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.2 7a6 7 0 1 0 0 10"/><path d="M13 10h-8m0 4h8"/><path d="M3 3l18 18"/></svg></i><span class="kpit"><b>${c("Erledigt")}</b><span>Erledigt, nicht bezahlt</span></span></button>
-  </div>
+  ${kpiKacheln("")}
 `;
 }
 
@@ -505,13 +510,19 @@ function tItem(t){
 function vTickets(){
   let t=list("tickets");
   if(!isChef())t=t.filter(x=>(x.zugewiesen||[]).includes(st.me)||st.tf==="alle");
-  const f=st.tf;
-  const flt=f==="offen"?t.filter(x=>OFFEN.includes(x.status)):(f==="alle"?t:t.filter(x=>x.status===f));
-  flt.sort((a,b)=>String(a.termin||"9").localeCompare(String(b.termin||"9"))||String(b.erstellt).localeCompare(a.erstellt));
-  const segs=isChef()?[["offen","Offen"],...STATUS.map(s=>[s,s]),["alle","Alle"]]:[["offen","Meine offenen"],["Erledigt","Erledigt"],["alle","Alle Aufträge"]];
-  return `${isChef()?`<div class="row"><button class="btn pri" data-act="newTicket">${svg("plus").replace("<svg","<svg width=16 height=16")} Neues Ticket</button></div>`:""}
-  <div class="seg">${segs.map(([k,l])=>`<button data-act="tf" data-v="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join("")}</div>
-  <div class="list">${flt.length?flt.map(tItem).join(""):`<div class="empty">${isChef()?"Keine Tickets in dieser Ansicht.":"Ihnen ist gerade kein Auftrag zugewiesen."}</div>`}</div>`;
+  const f=st.tf||"offen";
+  const flt=KFILTER[f]?t.filter(KFILTER[f]):f==="offen"?t.filter(x=>OFFEN.includes(x.status)):(f==="alle"?t:t.filter(x=>x.status===f));
+  /* Zeitleiste (13.12., Vorschlag 3+2): nach Tag mit Uhrzeit, ohne Termin am Ende */
+  const heute=today(),morgen=(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10)})(),WT=["So","Mo","Di","Mi","Do","Fr","Sa"];
+  const tag=x=>x.termin?String(x.termin).slice(0,10):"~",tagName=d=>d==="~"?"Ohne Termin":d===heute?"Heute":d===morgen?"Morgen":d<heute?"Überfällig · "+fD(d):WT[new Date(d+"T12:00").getDay()]+" "+fD(d).slice(0,6);
+  const sortT=x=>{const d=tag(x);return d==="~"?"9":d<heute?"0"+d:"1"+String(x.termin)};
+  flt.sort((a,b)=>sortT(a).localeCompare(sortT(b))||String(b.erstellt).localeCompare(a.erstellt));
+  const gr=[];flt.forEach(x=>{const k=tag(x)<heute&&tag(x)!=="~"?"<":tag(x);let g=gr.find(g=>g.k===k);if(!g)gr.push(g={k,name:k==="<"?"Überfällig":tagName(k),xs:[]});g.xs.push(x)});
+  const zeile=x=>`<button class="wnpl ${tag(x)===heute?"heute":""}" data-act="openTicket" data-id="${esc(x._id)}"><b>${esc(x.termin&&String(x.termin).slice(11,16)||"–")}</b><span><span class="wnplt">#${esc(x.nr)} · ${esc(x.titel||x.leistung||"Auftrag")}</span><span class="small">${esc([x.kunde?.name,x.kunde?.ort].filter(Boolean).join(" · "))}${x.angebot?" · "+eur(x.angebot):""}</span></span><span class="pill ${stCls(x.status)}" style="margin-left:auto;flex:none">${esc(x.status)}</span></button>`;
+  const chips=isChef()?[["offen","Offen"],["alle","Alle"],["Bezahlt","Bezahlt"],["Abgelehnt","Abgelehnt"]]:[["offen","Meine offenen"],["Erledigt","Erledigt"],["alle","Alle Aufträge"]];
+  return `${isChef()?`<div class="row"><button class="btn pri" data-act="newTicket">${svg("plus").replace("<svg","<svg width=16 height=16")} Neues Ticket</button></div>${kpiKacheln(f)}`:""}
+  <div class="seg" style="margin-top:10px">${chips.map(([k,l])=>`<button data-act="tf" data-v="${esc(k)}" aria-pressed="${f===k}">${esc(l)}</button>`).join("")}</div>
+  ${gr.length?gr.map(g=>`<h3 class="kcap" style="margin:14px 0 2px">${esc(g.name)} <span class="small">(${g.xs.length})</span></h3><div class="wnplan">${g.xs.map(zeile).join("")}</div>`).join(""):`<div class="empty">${isChef()?"Keine Tickets in dieser Ansicht.":"Ihnen ist gerade kein Auftrag zugewiesen."}</div>`}`;
 }
 function ticketForm(t={}){
   const k=t.kunde||{};
@@ -1200,11 +1211,16 @@ function vBelege(){
   const prN=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).length;
   return `<div class="bkopf"><button class="bk pri" data-act="scan">${svg("cam").replace("<svg","<svg width=24 height=24")}<b>Fotografieren</b><small>ein Bon</small></button><label class="bk" for="belViele">${svg("belege").replace("<svg","<svg width=24 height=24")}<b>Viele Bons</b><small>Fotos auswählen</small></label><input id="belViele" type="file" accept="image/*" multiple hidden></div><button class="btn sm" data-act="fotosPdf" style="margin:-4px 0 12px">Fotos zu PDF machen – zuschneiden, gerade, senden</button>
   <label class="bkprobe" for="belTest"><span>🧪</span><span><b>Probelauf</b><small>Bons nur testen – es wird nichts gespeichert</small></span><span class="chev">›</span></label><input id="belTest" type="file" accept="image/*" multiple hidden>
-  ${prN?`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><b>${prN} Beleg${prN>1?"e":""} kurz prüfen</b><button class="btn sm pri" data-act="stapelPruefliste">Jetzt prüfen</button></div>`:""}
+  ${(()=>{ /* Kacheln (13.12., Vorschlag 3+2): Monat, Vorsteuer, zu prüfen, ohne Auftrag – Antippen filtert */
+    const mb=bs.filter(b=>!b.storniert&&String(b.datum).startsWith(ym)), vst=mb.reduce((a,b)=>a+(Number(b.mwst)||0),0), oa=bs.filter(b=>!b.storniert&&!b.ticketId).length, MN=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"][+ym.slice(5)-1];
+    const k=(v,act,ic,zahl,txt,pr)=>`<button class="kpi" data-act="${act}" data-v="${v}" aria-pressed="${!!pr}"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></i><span class="kpit"><b>${zahl}</b><span>${txt}</span></span></button>`;
+    return `<div class="kpis" style="margin-bottom:12px">${k("monat","bfilter",'<path d="M4 7h16M4 12h16M4 17h10"/>',eur(sum),"Ausgaben "+MN,st.bf==="monat")}${k("vst","bfilter",'<path d="M9 14l6-6M9.5 8.5h.01M14.5 13.5h.01"/><circle cx="12" cy="11" r="8"/>',eur(vst),"Vorsteuer "+MN,st.bf==="vst")}${k("p","stapelPruefliste",'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',prN,"zu prüfen",false)}${k("ohne","bfilter",'<path d="M9 12h6M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18"/>',oa,"ohne Auftrag",st.bf==="ohne")}</div>`; })()}
   <div data-stapelbox>${window.WNL?WNL.box():""}</div>
   <div class="bkrow"><button class="btn sm" data-act="belegeKopie">📋 Für Claude kopieren</button><button class="btn sm" data-act="lernOpen">Lern-Speicher</button>${isChef()&&(bs.length||(window.WNL&&WNL.box()))?`<button class="btn sm" style="color:#ef4444" data-act="belegeReset">Zurücksetzen</button>`:""}</div>
-  <div class="spread"><h2>${isChef()?"Alle Belege":"Meine Belege"}</h2><span class="small">Diesen Monat: ${eur(sum)}</span></div>
-  <div class="list">${bs.length?bs.map(bItem).join(""):`<div class="empty">Noch keine Belege.</div>`}</div>
+  ${(()=>{ const bf=st.bf||"", sel=bf==="monat"||bf==="vst"?bs.filter(b=>String(b.datum).startsWith(ym)):bf==="ohne"?bs.filter(b=>!b.storniert&&!b.ticketId):bs, heute=today();
+    const gr=[];sel.forEach(b=>{const d=String(b.datum||"").slice(0,10)||"–";let g=gr[gr.length-1];if(!g||g.d!==d)gr.push(g={d,xs:[]});g.xs.push(b)});
+    return `<div class="spread"><h2>${bf==="ohne"?"Belege ohne Auftrag":bf?"Belege diesen Monat":isChef()?"Alle Belege":"Meine Belege"}</h2>${bf?`<button class="btn sm" data-act="bfilter" data-v="${bf}">Alle zeigen</button>`:""}</div>
+    ${gr.length?gr.map(g=>`<h3 class="kcap" style="margin:12px 0 4px">${g.d===heute?"Heute":g.d==="–"?"Ohne Datum":fD(g.d)} <span class="small">· ${eur(g.xs.filter(b=>!b.storniert).reduce((a,b)=>a+(Number(b.brutto)||0),0))}</span></h3><div class="list" style="border-left:2px solid #3B82F6;padding-left:10px">${g.xs.map(bItem).join("")}</div>`).join(""):`<div class="empty">Noch keine Belege.</div>`}`; })()}
   <div class="small" style="text-align:center;margin:14px 0 100px;opacity:.7">Version auf dem Server: <b>${esc(String(window.__wnIch?.stand||"–").split("-")[0].slice(0,7))}</b>${window.__wnIch?.deepseek?`<br>DeepSeek EU diesen Monat: <b>${esc(String(window.__wnIch.deepseek.euro).replace(".",","))} €</b> · ${window.__wnIch.deepseek.bons} Bons · Grenze ${window.__wnIch.deepseek.grenze} €<br>Joum-OCR: ${window.__wnIch.deepseek.joumOcr===true?"läuft ✓":window.__wnIch.deepseek.joumOcr===false?"läuft NICHT":"noch nicht geprüft"}${window.__wnIch.deepseek.fehler?`<br>Letzter DeepSeek-Fehler: ${esc(String(window.__wnIch.deepseek.fehler.fehler||"").slice(0,120))}`:""}${(window.__wnIch.deepseek.letzte||[]).length?`<br>Letzte Schritte: ${esc(window.__wnIch.deepseek.letzte.join(" · "))}`:""}${window.__wnIch.deepseek.gesendet?`<details style="text-align:left;margin-top:8px"><summary>Zuletzt an DeepSeek gesendet (${window.__wnIch.deepseek.gesendet.stellen} Stellen geschwärzt) – ansehen</summary><pre style="white-space:pre-wrap;font-size:12px;opacity:.9">${esc(window.__wnIch.deepseek.gesendet.text)}</pre></details>`:""}`:""}</div>`;
 }
 function belegForm(b){
@@ -2820,6 +2836,8 @@ async function neuAct(a,el,id){
     case"rechnungPdf":await rechnungPdf(id);return true;
     case"stbPdf":await stbPdf();return true;
     case"bankOpen":bankOpen();return true;
+    case"kfilter":{const v=el.dataset.v;st.tf=(st.tab==="tickets"&&st.tf===v)?"offen":v;st.tab="tickets";render();window.scrollTo(0,0);return true}
+    case"bfilter":{const v=el.dataset.v;st.bf=st.bf===v?"":v;render();return true}
     case"fotosPdf":window.fotosZuPdf&&window.fotosZuPdf();return true;
     case"stbGo":document.getElementById("stbKarte")?.scrollIntoView({behavior:"smooth",block:"start"});return true;
     case"wgCsv":wgCsv();return true;
