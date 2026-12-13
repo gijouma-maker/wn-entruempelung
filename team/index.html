@@ -257,6 +257,7 @@ main{padding-bottom:190px!important}
 <script src="beleg-wissen.js" defer></script>
 <script src="wn-lernen.js" defer></script>
 <script src="pdf-zeigen.js" defer></script>
+<script src="fotos-pdf.js" defer></script>
 </head>
 <body>
 <div id="wnSplash" aria-hidden="true"><div class="sp-hi" id="wnSpHi"></div><div class="sp-tile"><svg viewBox="170 50 700 300" aria-hidden="true"><path style="fill:var(--logoAcc)" d="M470,330 C300,352 160,322 178,250 C192,200 258,170 330,160 C252,192 214,238 230,278 C250,318 352,330 470,330 Z"/><path style="fill:var(--logo)" d="M540,130 V88 H564 V144"/><polyline points="228,172 420,60 612,172" style="fill:none;stroke:var(--logo)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect style="fill:var(--logo)" x="404" y="98" width="13" height="13"/><rect style="fill:var(--logo)" x="420" y="98" width="13" height="13"/><rect style="fill:var(--logo)" x="404" y="114" width="13" height="13"/><rect style="fill:var(--logo)" x="420" y="114" width="13" height="13"/><text style="fill:var(--logo)" x="420" y="318" text-anchor="middle" font-family="Montserrat,Arial Black,sans-serif" font-weight="900" font-size="190" letter-spacing="-8">WN</text><rect style="fill:var(--logo)" x="604" y="178" width="158" height="122" rx="6"/><path style="fill:var(--logo)" d="M766,212 H818 L854,256 V300 H766 Z"/><circle cx="646" cy="304" r="22" style="fill:var(--bg);stroke:var(--logo)" stroke-width="7"/><circle cx="814" cy="304" r="22" style="fill:var(--bg);stroke:var(--logo)" stroke-width="7"/></svg></div><div class="sp-wm"><i></i>WN ENTRÜMPELUNG<i></i></div><div class="sp-sl">ZUVERLÄSSIG · DISKRET · BESENREIN</div><div class="sp-bot" id="wnSpBot"></div></div>
@@ -1197,7 +1198,7 @@ function vBelege(){
   bs.sort((a,b)=>String(b.datum).localeCompare(a.datum));
   const ym=today().slice(0,7),sum=bs.filter(b=>!b.storniert&&String(b.datum).startsWith(ym)).reduce((a,b)=>a+(Number(b.brutto)||0),0);
   const prN=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).length;
-  return `<div class="bkopf"><button class="bk pri" data-act="scan">${svg("cam").replace("<svg","<svg width=24 height=24")}<b>Fotografieren</b><small>ein Bon</small></button><label class="bk" for="belViele">${svg("belege").replace("<svg","<svg width=24 height=24")}<b>Viele Bons</b><small>Fotos auswählen</small></label><input id="belViele" type="file" accept="image/*" multiple hidden></div>
+  return `<div class="bkopf"><button class="bk pri" data-act="scan">${svg("cam").replace("<svg","<svg width=24 height=24")}<b>Fotografieren</b><small>ein Bon</small></button><label class="bk" for="belViele">${svg("belege").replace("<svg","<svg width=24 height=24")}<b>Viele Bons</b><small>Fotos auswählen</small></label><input id="belViele" type="file" accept="image/*" multiple hidden></div><button class="btn sm" data-act="fotosPdf" style="margin:-4px 0 12px">Fotos zu PDF machen – zuschneiden, gerade, senden</button>
   <label class="bkprobe" for="belTest"><span>🧪</span><span><b>Probelauf</b><small>Bons nur testen – es wird nichts gespeichert</small></span><span class="chev">›</span></label><input id="belTest" type="file" accept="image/*" multiple hidden>
   ${prN?`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><b>${prN} Beleg${prN>1?"e":""} kurz prüfen</b><button class="btn sm pri" data-act="stapelPruefliste">Jetzt prüfen</button></div>`:""}
   <div data-stapelbox>${window.WNL?WNL.box():""}</div>
@@ -2688,6 +2689,7 @@ function sFunktionen(){const C=isChef();return[
   ["Belege","Alle Belege","belege ausgaben quittungen",()=>{closeSheet();st.tab="belege";render()},true],
   ["Urlaub",C?"Teamkalender, Anträge prüfen":"Urlaub beantragen, wer ist wann weg","urlaub ferien frei antrag abwesend resturlaub urlaubsplan teamkalender kalender",()=>{closeSheet();st.tab="urlaub";render();window.scrollTo(0,0)},true],
   ["Arbeitszeit",C?"Zeiten des Teams":"Zeit erfassen, Stunden","zeit zeiten arbeitszeit stunden stempeln ueberstunden",()=>{closeSheet();st.tab=C?"team":"zeit";render()},true],
+  ["Fotos zu PDF machen","Zuschneiden, gerade rücken, als PDF senden","fotos pdf umwandeln scannen bilder zu pdf schief gerade",()=>{closeSheet();window.fotosZuPdf&&window.fotosZuPdf()},true],
   ["Krankmeldung","Krank melden, AU","krank krankmeldung au arbeitsunfaehig",()=>{closeSheet();st.tab=C?"team":"ich";render()},true],
   ["Mein Profil","Meine Daten, Vertrag, Ausrüstung","ich profil meine daten vertrag ausruestung",()=>{closeSheet();st.tab="ich";render()},!C],
   ["Team","Mitarbeiter, Rollen, Urlaub, Zeiten","team mitarbeiter personal rollen",()=>{closeSheet();st.tab="team";render()},C],
@@ -2818,6 +2820,7 @@ async function neuAct(a,el,id){
     case"rechnungPdf":await rechnungPdf(id);return true;
     case"stbPdf":await stbPdf();return true;
     case"bankOpen":bankOpen();return true;
+    case"fotosPdf":window.fotosZuPdf&&window.fotosZuPdf();return true;
     case"stbGo":document.getElementById("stbKarte")?.scrollIntoView({behavior:"smooth",block:"start"});return true;
     case"wgCsv":wgCsv();return true;
     case"wgDefekt":await wgDefekt(el.dataset.id);return true;
