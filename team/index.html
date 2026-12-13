@@ -76,7 +76,9 @@ nav.tabs button[aria-current=page]{color:var(--accL);font-weight:800}
 .pill{display:inline-flex;align-items:center;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--s3);color:var(--soft);border:1px solid var(--line)}
 .pill.neu{background:var(--acc);color:var(--onAcc);border-color:var(--acc)}
 .pill.akt{background:var(--accBg);color:var(--accL);border-color:var(--accBg)}
-.wnhero{cursor:pointer}.wnbig{display:block;font-family:Montserrat,sans-serif;font-size:clamp(28px,9vw,38px);font-weight:800;color:var(--head);margin:4px 0 6px;font-variant-numeric:tabular-nums}.wnbig.neg{color:#f87171}.wnlink{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;color:inherit;font:inherit;cursor:pointer;margin:8px 0 14px}.wnlink>span:first-child{display:flex;flex-direction:column;gap:2px}.wnlink .chev{font-size:22px;color:var(--mu)}
+.wnhero{cursor:pointer}.wnbig{display:block;font-family:Montserrat,sans-serif;font-size:clamp(28px,9vw,38px);font-weight:800;color:var(--head);margin:4px 0 6px;font-variant-numeric:tabular-nums}.wnbig.neg{color:#f87171}.g1m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 10px}.g1k{background:var(--s2);border:1px solid var(--s3);border-radius:16px;padding:12px 14px}.g1k small{display:block;color:var(--mu);font-size:12px}.g1k b{font-size:21px;color:var(--head);white-space:nowrap}.g1k b.neg{color:#ef4444}
+.g1b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}.g1b .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 8px;font-weight:600}.g1b .btn svg{width:20px;height:20px}.g1bank{border:1.5px solid #3B82F6!important;color:#3B82F6!important}
+.wnlink{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;color:inherit;font:inherit;cursor:pointer;margin:8px 0 14px}.wnlink>span:first-child{display:flex;flex-direction:column;gap:2px}.wnlink .chev{font-size:22px;color:var(--mu)}
 .wnrech{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13px;color:var(--mu);margin:2px 0 8px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.wnrech b{color:var(--ink);font-weight:600;text-align:end;font-variant-numeric:tabular-nums}#teamkal{scroll-margin-top:120px}
 .wnrow{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mu)}.wnrow b{color:var(--ink);font-weight:600}.wnplan{display:flex;flex-direction:column;gap:2px;margin-top:6px}.wnpl{display:flex;gap:12px;align-items:flex-start;text-align:start;background:none;border:0;border-left:2px solid var(--line);padding:6px 0 6px 10px;color:var(--ink);cursor:pointer;font:inherit}.wnpl.heute{border-left-color:#3B82F6}.wnpl>b{min-width:52px;font-variant-numeric:tabular-nums;color:#3B82F6}.wnpl>span{display:flex;flex-direction:column;min-width:0}.wnplt{font-weight:600}
 .kwidlink{background:none;border:0;color:#FCA5A5;text-decoration:underline;font:inherit;font-size:13px;margin-top:8px;cursor:pointer;padding:0}
@@ -254,6 +256,7 @@ main{padding-bottom:190px!important}
 <script src="kamera.js" defer></script>
 <script src="beleg-wissen.js" defer></script>
 <script src="wn-lernen.js" defer></script>
+<script src="pdf-zeigen.js" defer></script>
 </head>
 <body>
 <div id="wnSplash" aria-hidden="true"><div class="sp-hi" id="wnSpHi"></div><div class="sp-tile"><svg viewBox="170 50 700 300" aria-hidden="true"><path style="fill:var(--logoAcc)" d="M470,330 C300,352 160,322 178,250 C192,200 258,170 330,160 C252,192 214,238 230,278 C250,318 352,330 470,330 Z"/><path style="fill:var(--logo)" d="M540,130 V88 H564 V144"/><polyline points="228,172 420,60 612,172" style="fill:none;stroke:var(--logo)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect style="fill:var(--logo)" x="404" y="98" width="13" height="13"/><rect style="fill:var(--logo)" x="420" y="98" width="13" height="13"/><rect style="fill:var(--logo)" x="404" y="114" width="13" height="13"/><rect style="fill:var(--logo)" x="420" y="114" width="13" height="13"/><text style="fill:var(--logo)" x="420" y="318" text-anchor="middle" font-family="Montserrat,Arial Black,sans-serif" font-weight="900" font-size="190" letter-spacing="-8">WN</text><rect style="fill:var(--logo)" x="604" y="178" width="158" height="122" rx="6"/><path style="fill:var(--logo)" d="M766,212 H818 L854,256 V300 H766 Z"/><circle cx="646" cy="304" r="22" style="fill:var(--bg);stroke:var(--logo)" stroke-width="7"/><circle cx="814" cy="304" r="22" style="fill:var(--bg);stroke:var(--logo)" stroke-width="7"/></svg></div><div class="sp-wm"><i></i>WN ENTRÜMPELUNG<i></i></div><div class="sp-sl">ZUVERLÄSSIG · DISKRET · BESENREIN</div><div class="sp-bot" id="wnSpBot"></div></div>
@@ -366,7 +369,7 @@ async function logT(id,text,extra={}){const t=st.data.tickets[id];if(!t)return;c
 function nextNr(){return Math.max(1000,...list("tickets").map(t=>Number(t.nr)||0))+1}
 
 /* ---------- Navigation ---------- */
-const IC={
+const IC={bank:'<path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>',stbdoc:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
  start:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
  tickets:'<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M15 5v2M15 11v2M15 17v2"/>',
  belege:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
@@ -1267,15 +1270,49 @@ function yearData(y){
   const kat={};a.forEach(x=>belegSplits(x).forEach(sp=>{kat[sp.kategorie]=(kat[sp.kategorie]||0)+sp.brutto}));
   return{e,a,m,kat};
 }
+
+/* Für die Bank (13.12., Giyan – Vorschlag 1+2 wie JoumHome): Zeitraum wählen → PDF mit Umsatz, Kosten, Löhnen, Reingewinn je Monat, offene Rechnungen → ansehen + senden */
+const BA={zeit:"12"};
+function bankZeit(){const bis=today().slice(0,7),add=(ym,n)=>{let[y,m]=ym.split("-").map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return`${y}-${pad(m)}`};
+  if(BA.zeit==="jahr"){const y=String(st.year);return{von:y+"-01",bis:y<bis.slice(0,4)?y+"-12":bis,txt:"Jahr "+y}}
+  if(BA.zeit==="vj"){const y=String(+bis.slice(0,4)-1);return{von:y+"-01",bis:y+"-12",txt:"Jahr "+y}}
+  return{von:add(bis,-11),bis,txt:"letzte 12 Monate"}}
+function bankMonate(Z){const M=[];let ym=Z.von;while(ym<=Z.bis&&M.length<60){M.push({ym,...gewinnMonat(ym)});let[y,m]=ym.split("-").map(Number);m++;if(m>12){m=1;y++}ym=`${y}-${pad(m)}`}return M}
+function bankOpen(){const Z=bankZeit(),M=bankMonate(Z),S=M.reduce((a,x)=>({u:a.u+x.umsatz,g:a.g+x.gewinn}),{u:0,g:0});
+  const chip=(v,t)=>`<button class="btn sm${BA.zeit===v?" pri":""}" data-bz="${v}" style="margin:0 6px 6px 0">${esc(t)}</button>`;
+  openSheet(`<h2>Für die Bank</h2><div class="small" style="margin-bottom:10px">Betriebsübersicht als PDF zum Senden – Umsatz, Kosten, Löhne und Reingewinn.</div>
+   <div class="small">Zeitraum</div><div>${chip("12","12 Monate")}${chip("jahr","Jahr "+st.year)}${chip("vj","Vorjahr")}</div>
+   <div class="card" style="margin:10px 0"><div class="spread"><span>Reingewinn ${esc(Z.txt)}</span><b>${eur(S.g)}</b></div><div class="small">Umsatz netto ${eur(S.u)} · Ø Gewinn pro Monat ${eur(S.g/(M.length||1))}</div></div>
+   <button class="btn pri big" id="bankGo" style="width:100%">PDF ansehen &amp; senden</button>`);
+  document.querySelectorAll("[data-bz]").forEach(b=>b.onclick=()=>{BA.zeit=b.dataset.bz;bankOpen()});
+  $("#bankGo").onclick=()=>bankPdf()}
+async function bankPdf(){const Z=bankZeit(),M=bankMonate(Z),f=st.firma;await loadJsPdf();const {jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),Mg=16,W=210;
+  let y=await pdfHead(d,"Betriebsübersicht für die Bank",`${fD(Z.von+"-01")} – ${Z.bis===today().slice(0,7)?fD(today()):fD(Z.bis+"-28").replace(/^28/,"")} · Stand ${fD(today())}`);
+  const need=h=>{if(y+h>PDF_END){d.addPage();y=20}};
+  const row=(c,b)=>{need(6);d.setFont("helvetica",b?"bold":"normal");d.setFontSize(9);c.forEach(([x,t,r])=>d.text(String(t??""),x,y,r?{align:"right"}:{}));y+=5};
+  const H=t=>{need(14);y+=3;d.setFont("helvetica","bold");d.setFontSize(11.5);d.text(t,Mg,y);y+=2;d.line(Mg,y,W-Mg,y);y+=6};
+  const S=M.reduce((a,x)=>({u:a.u+x.umsatz,b:a.b+x.belege,l:a.l+x.lohn,s:a.s+x.soz,g:a.g+x.gewinn,e:a.e||x.geschaetzt}),{u:0,b:0,l:0,s:0,g:0,e:false}),n=M.length||1;
+  d.setFont("helvetica","normal");d.setFontSize(9.5);d.setTextColor(80);d.text([f.name,f.inhaber?"Inhaber: "+f.inhaber:"",f.steuernr?"Steuernr.: "+f.steuernr:""].filter(Boolean).join(" · "),Mg,y);y+=4;d.setTextColor(0);
+  H(`Zusammenfassung (${Z.txt})`);row([[Mg,""],[W-Mg-40,"Ø pro Monat",1],[W-Mg,"Summe",1]],true);
+  [["Umsatz netto",S.u],["Material, Entsorgung, Fahrzeug u. a. (Belege netto)",-S.b],["Löhne"+(S.e?" (teils geschätzt aus Verträgen)":""),-S.l],["Sozialabgaben"+(S.e?" (teils geschätzt)":""),-S.s],["Reingewinn vor Steuern",S.g]].forEach(([t,v],i)=>row([[Mg,t],[W-Mg-40,eur(v/n),1],[W-Mg,eur(v),1]],i===4));
+  const of=offeneRechnungen(),ofS=of.reduce((a,x)=>a+(+x.betrag||0),0);y+=2;row([[Mg,`Offene Kundenrechnungen (${of.length})`],[W-Mg,eur(ofS),1]]);
+  H("Monate");row([[Mg,"Monat"],[Mg+62,"Umsatz",1],[Mg+94,"Kosten",1],[Mg+126,"Löhne + Sozial",1],[W-Mg,"Reingewinn",1]],true);
+  M.forEach(x=>row([[Mg,MONATE[+x.ym.slice(5)-1]+" "+x.ym.slice(0,4)],[Mg+62,eur(x.umsatz),1],[Mg+94,eur(x.belege),1],[Mg+126,eur(x.lohn+x.soz),1],[W-Mg,eur(x.gewinn),1]]));
+  y+=3;need(12);d.setFontSize(7.5);d.setTextColor(100);d.text(d.splitTextToSize("Alle Beträge netto (ohne Umsatzsteuer). Umsatz = bezahlte Rechnungen; Kosten = betriebliche Belege ohne Privatanteile. Löhne und Sozialabgaben aus Lohn-Belegen, sonst aus den Arbeitsverträgen und erfassten Stunden geschätzt. Keine Bilanz/BWA des Steuerberaters.",W-2*Mg),Mg,y);d.setTextColor(0);
+  pdfFoot(d,"Bankübersicht");
+  pdfZeigen(d.output("blob"),`WN_Bankuebersicht_${Z.von}_${Z.bis}.pdf`,{titel:`Betriebsübersicht WN (${Z.txt})`,text:`Guten Tag,\n\nanbei unsere Betriebsübersicht (${Z.txt}): Umsatz, Kosten, Löhne und Reingewinn.\n\nMit freundlichen Grüßen\n${f.inhaber||f.name||""}${f.tel?"\n"+f.tel:""}`})}
+function geldKopf(){const ym=today().slice(0,7),y=ym.slice(0,4);let j=0;for(let m=1;m<=+ym.slice(5);m++)j+=gewinnMonat(`${y}-${pad(m)}`).gewinn;const g=gewinnMonat(ym).gewinn;
+  return `<div class="g1m"><div class="g1k"><small>Reingewinn ${MONATE[+ym.slice(5)-1]}</small><b class="${g<0?"neg":""}">${eur(g)}</b></div><div class="g1k"><small>${y} bis jetzt</small><b class="${j<0?"neg":""}">${eur(j)}</b></div></div>
+  <div class="g1b"><button class="btn g1bank" data-act="bankOpen">${svg("bank")}<span>Für die Bank</span></button><button class="btn" data-act="stbGo">${svg("stbdoc")}<span>Steuerberater</span></button></div>`}
 function vGeld(){
   const y=st.year,d=yearData(y),T=d.m.reduce((s,x)=>({ein:s.ein+x.ein,einU:s.einU+x.einU,aus:s.aus+x.aus,ausV:s.ausV+x.ausV}),{ein:0,einU:0,aus:0,ausV:0});
   const years=[...new Set([String(new Date().getFullYear()),...list("einnahmen").map(x=>String(x.datum).slice(0,4)),...list("belege").map(x=>String(x.datum).slice(0,4))])].filter(Boolean).sort().reverse();
   const kats=Object.entries(d.kat).sort((a,b)=>b[1]-a[1]);
-  return `${mahnCard()}${festCard()}<div class="spread"><select class="rolesw" data-act="year">${years.map(x=>`<option${x===y?" selected":""}>${x}</option>`).join("")}</select><button class="btn sm" data-act="addEin">+ Einnahme ohne Ticket</button></div>
+  return `${geldKopf()}${mahnCard()}${festCard()}<div class="spread"><select class="rolesw" data-act="year">${years.map(x=>`<option${x===y?" selected":""}>${x}</option>`).join("")}</select><button class="btn sm" data-act="addEin">+ Einnahme ohne Ticket</button></div>
   <div class="kpis"><div class="kpi"><b>${eur(T.ein)}</b><span>Einnahmen brutto</span></div><div class="kpi"><b>${eur(T.aus)}</b><span>Ausgaben brutto</span></div>
   <div class="kpi"><b>${eur((T.ein-T.einU)-(T.aus-T.ausV)+wgKorrektur(y))}</b><span>Ergebnis netto${wgKorrektur(y)?" (mit Abschreibung)":""}</span></div><div class="kpi"><b>${eur(T.einU-T.ausV)}</b><span>USt − Vorsteuer</span></div></div>
 ${wgKarte(y)}
-  <div class="card"><h3>Steuerberater-Export</h3><p class="small">Alle Einnahmen und Ausgaben als CSV-Datei (öffnet in Excel, für DATEV-Import vom Steuerberater geeignet). Die Belegfotos sehen Sie und Ihr Steuerberater über den Link in jeder Zeile, wenn Sie ihm die App freigeben.</p>
+  <div class="card" id="stbKarte"><h3>Steuerberater-Export</h3><p class="small">Alle Einnahmen und Ausgaben als CSV-Datei (öffnet in Excel, für DATEV-Import vom Steuerberater geeignet). Die Belegfotos sehen Sie und Ihr Steuerberater über den Link in jeder Zeile, wenn Sie ihm die App freigeben.</p>
    <div class="row"><select class="rolesw" id="exM"><option value="">Ganzes Jahr ${esc(y)}</option>${MONATE.map((n,i)=>`<option value="${pad(i+1)}">${n} ${esc(y)}</option>`).join("")}</select><button class="btn pri" data-act="export">CSV herunterladen</button><button class="btn" data-act="stbPdf">Übersicht als PDF</button><button class="btn" data-act="exportCopy">Als Text kopieren</button></div>
    <p class="small" style="margin:8px 0 0">Getrennt für den Steuerberater: Konto-Vorschlag (SKR03), MwSt-Sätze je Bon einzeln, private Artikel (Zigaretten, Snacks …) als eigene Zeile, Einnahmen mit Rechnungsnummer und Arbeits-/Fahrtkosten-Anteil.</p></div>
   <div class="card tw"><h3>Monate ${esc(y)}</h3><table><tr><th>Monat</th><th class="n">Einnahmen</th><th class="n">Ausgaben</th><th class="n">Ergebnis</th></tr>
@@ -1613,7 +1650,7 @@ function pdfFoot(d,right){
     cols.forEach((c,ci)=>{c.slice(0,5).forEach((l,li)=>{const x=ci===0?M:ci===cols.length-1?W-M:M+ci*cw+cw/2;d.text(d.splitTextToSize(l,cw-2)[0],x,272+li*3.4,{align:ci===0?"left":ci===cols.length-1?"right":"center"})})});
     d.setFontSize(7);d.setTextColor(140);d.text(`${right?right+" · ":""}Seite ${i}/${n}`,W/2,292,{align:"center"});d.setTextColor(0)}
 }
-async function savePdf(d,name){const pdf=d.output("blob");try{if(st.dl)await st.dl.save({filename:name,data:pdf});else d.save(name)}catch(e){try{d.save(name)}catch(_){toast("Download abgebrochen");return false}}return true}
+async function savePdf(d,name){const pdf=d.output("blob");if(window.pdfZeigen){pdfZeigen(pdf,name);return true}try{if(st.dl)await st.dl.save({filename:name,data:pdf});else d.save(name)}catch(e){try{d.save(name)}catch(_){toast("Download abgebrochen");return false}}return true}
 const fileSafe=s=>String(s||"").replace(/[^\wäöüÄÖÜß-]+/g,"_");
 
 /* ---------- Kalkulation ---------- */
@@ -2780,6 +2817,8 @@ async function neuAct(a,el,id){
     case"angebotPdf":await angebotPdf(id);return true;
     case"rechnungPdf":await rechnungPdf(id);return true;
     case"stbPdf":await stbPdf();return true;
+    case"bankOpen":bankOpen();return true;
+    case"stbGo":document.getElementById("stbKarte")?.scrollIntoView({behavior:"smooth",block:"start"});return true;
     case"wgCsv":wgCsv();return true;
     case"wgDefekt":await wgDefekt(el.dataset.id);return true;
     case"problem":problemDialog(id);return true;
