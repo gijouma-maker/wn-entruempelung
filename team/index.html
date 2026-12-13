@@ -2521,6 +2521,8 @@ function warpDoc(img,q){ // q: 4 Punkte in Bildpixeln, Reihenfolge oben-links, o
 function rotateCanvas(src,deg){ const r=((deg%360)+360)%360; if(!r) return src; const c=document.createElement("canvas"); c.width=r%180?src.height:src.width; c.height=r%180?src.width:src.height; const g=c.getContext("2d"); g.translate(c.width/2,c.height/2); g.rotate(r*Math.PI/180); g.drawImage(src,-src.width/2,-src.height/2); return c; }
 const canvasBlob=c=>new Promise(r=>c.toBlob(b=>r(b),"image/jpeg",0.86));
 async function docFix(file){
+  /* Mit Joum-OCR (Lenovo): zuschneiden + gerade rücken + aufrecht drehen (auch „auf dem Kopf“) (14.12.) */
+  if(window.joumOcrText&&window.seiteRichten){ try{ const r=await window.seiteRichten(file); if(r&&r.text) return {blob:r.blob,changed:!!(r.zugeschnitten||r.gedreht),orig:await shrink(file,1600)}; }catch(e){ console.warn("seiteRichten",e); } }
   try{
     const small=await compress(file,1600); const img=await loadImg(small);
     const W=img.width,H=img.height; let loc=localQuad(img);
