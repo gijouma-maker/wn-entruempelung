@@ -63,6 +63,7 @@ async function anlegen(it){
   const ps=(Array.isArray(r.positionen)?r.positionen:[]).filter(x=>x&&(x.text||x.brutto)).map(x=>({text:String(x.text||"Artikel").slice(0,80),brutto:r2(x.brutto),satz:Number(x.mwst_satz)||0,kategorie:KAT.includes(x.kategorie)?x.kategorie:"Sonstiges",privat:!!x.privat,unsicher:!x.privat&&!!x.unsicher,grund:x.privat?String(x.grund||"").slice(0,80):""}));
   ps.forEach(p=>{const k=rules[posKey(p.text)];if(k){p.privat=k==="p";p.unsicher=false;if(p.privat&&!p.grund)p.grund="wie beim letzten Mal"}});
   const ges=res.qr?res.qr.gesamt:num(r.gesamt);
+  if((ges!=null&&ges<0)||ps.reduce((a,p)=>a+(p.brutto||0),0)<0)return{pruefen:"Gutschrift/Rückgabe (Minusbetrag) – bitte prüfen und mit Minus speichern"}; // Finanzamt: Gutschriften mindern die Ausgaben, nie automatisch
   if(!r.datum)return{pruefen:"Datum fehlt"};
   if(typeof istFest==="function"&&istFest(r.datum))return{pruefen:"Monat festgeschrieben"};
   if(ps.some(p=>p.unsicher))return{pruefen:"unsichere Position"};
