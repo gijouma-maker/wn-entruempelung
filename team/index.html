@@ -2556,7 +2556,7 @@ function scanPages({multi=false,title="Scannen",tip=""}={}){
     <div class="scan-strip${multi?"":" one"}" id="scStrip"></div>
     <label class="btn ${multi?"pri":"pri"} scan-cam" for="scCam" id="scCamB">${CAMSVG}<span id="scCamL">Kamera öffnen</span></label>
     <input id="scCam" class="hide" type="file" accept="image/*" capture="environment">
-    <div class="row" style="justify-content:space-between;align-items:center"><label class="btn sm" for="scGal">Aus Galerie / Dateien wählen</label><input id="scGal" class="hide" type="file" accept="image/*"${multi?" multiple":""}>
+    <div class="row" style="justify-content:space-between;align-items:center"><label class="btn sm" for="scGal">Aus Galerie / Dateien wählen</label><input id="scGal" class="hide" type="file" accept="image/*,application/pdf,.pdf"${multi?" multiple":""}>
     <button class="btn pri" id="scDone" disabled>${multi?"Fertig":"Übernehmen"}</button></div>
     <div class="small">Wird automatisch gerade gerückt, zugeschnitten und gedreht. Tipp: Dokument auf einen dunklen Untergrund legen, gutes Licht.</div>`);
     SCAN_RES=()=>fin([]);
@@ -2570,7 +2570,9 @@ function scanPages({multi=false,title="Scannen",tip=""}={}){
       if(multi){ $("#scCamL").textContent=pages.length?`Seite ${pages.length+1} fotografieren`:"Kamera öffnen"; d.textContent=pages.length?`Fertig (${pages.length} ${pages.length>1?"Seiten":"Seite"})`:"Fertig"; }
       else { $("#scCamL").textContent=pages.length?"Neu fotografieren":"Kamera öffnen"; $("#scCamB").classList.toggle("pri",!pages.length); }
     };
-    const add=fs=>{ if(!multi){ pages.forEach(p=>p.u&&URL.revokeObjectURL(p.u)); pages.length=0; fs=fs.slice(0,1); }
+    const add=async fs0=>{ let fs=[]; /* PDFs (13.12.): jede Seite wird ein Bild */
+      for(const f of fs0){ if((f.type==="application/pdf"||/\.pdf$/i.test(f.name||""))&&window.pdfRichten){ toast("PDF wird geöffnet …"); try{ const r=await window.pdfRichten(f,null); (r.pages||[]).forEach(b=>fs.push(b)); if(!(r.pages||[]).length) toast("PDF konnte nicht gelesen werden"); }catch(e){ toast("PDF konnte nicht gelesen werden"); } } else fs.push(f); }
+      if(!multi){ pages.forEach(p=>p.u&&URL.revokeObjectURL(p.u)); pages.length=0; fs=fs.slice(0,1); }
       for(const f of fs){ const p={busy:true,cur:f,u:URL.createObjectURL(f)}; pages.push(p);
         docFix(f).then(r=>{ if(done) return; p.cur=r.blob; p.changed=r.changed; if(r.changed){ p.orig=true; p.alt=r.orig; } URL.revokeObjectURL(p.u); p.u=URL.createObjectURL(p.cur); p.busy=false; paint(); }); }
       paint(); };
