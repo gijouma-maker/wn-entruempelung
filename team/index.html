@@ -1869,7 +1869,7 @@ function vcSchnell(txt){
     window.JH.ideeStill(r).then(()=>{$("#vcOut").innerHTML=`<div class="card">💡 Danke! Deine Idee ist beim Chef angekommen.</div>`;vcSag("Danke! Deine Idee ist angekommen.")}).catch(()=>toast("Ging nicht"));return true}
   const t=txt.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss");
   const hin=/\b(zeig|fuehr|geh|oeffne|bring|wechsel|zu den|zur|zum)\b/.test(t)||t.split(/\s+/).length<=3;
-  const Z=[[/zugaenge|benutzer|passwort|zugang/, "zugaenge","Ich öffne die Zugänge."],[/tickets?|auftraege|auftrag(s)?liste/,"tickets","Hier sind die Tickets."],[/belege?|quittung/,"belege","Hier sind die Belege."],[/finanzen|geld|kasse|buchhaltung/,"geld","Hier sind die Finanzen."],[/team|mitarbeiter|firma/,"team","Hier ist das Team."],[/startseite|start$|anfang/,"start","Startseite."]];
+  const Z=[[/zugaenge|benutzer|passwort|zugang/, "zugaenge","Ich öffne die Zugänge."],[/tickets?|auftraege|auftrag(s)?liste/,"tickets","Hier sind die Tickets."],[/belege?|quittung/,"belege","Hier sind die Belege."],[/finanzen|geld|kasse|buchhaltung/,"geld","Hier sind die Finanzen."],[/urlaub|ferien|frei nehmen|abwesen/,isChef()?"team":"urlaub",isChef()?"Urlaub und Anträge findest du im Team.":"Hier ist dein Urlaub."],[/arbeitszeit|stunden|stempel|\bzeit\b/,isChef()?"team":"zeit","Hier sind die Zeiten."],[/krank/,isChef()?"team":"ich","Krankmeldungen."],[/team|mitarbeiter|firma/,"team","Hier ist das Team."],[/startseite|start$|anfang/,"start","Startseite."]];
   if(hin&&!/\b(neu|neuer|neues|notiz|erledigt|status|problem)\b/.test(t)){for(const [re,z,msg] of Z){if(re.test(t)){
     if(z==="zugaenge"){if(window.__wnServer){location.href="/zugaenge";return true}continue}
     if(z!=="geld"||isChef()){closeSheet();st.tab=z;render();toast(msg);vcSag(msg);return true}}}}
@@ -2579,6 +2579,11 @@ function sFunktionen(){const C=isChef();return[
   ["Team & Firma","Firmendaten, Preise, Logo, Rechtliches","team firma preise logo impressum rechtliches vihb anzeige einstellungen",()=>{closeSheet();st.tab="team";render()},C],
   ["Sprache","Sprache der App ändern","sprache language taal dil lingua",()=>uiLangSheet(),true],
   ["Belege","Alle Belege","belege ausgaben quittungen",()=>{closeSheet();st.tab="belege";render()},true],
+  ["Urlaub",C?"Urlaubsanträge prüfen, Urlaubsplan":"Urlaub beantragen, Resturlaub","urlaub ferien frei antrag abwesend resturlaub urlaubsplan",()=>{closeSheet();st.tab=C?"team":"urlaub";render()},true],
+  ["Arbeitszeit",C?"Zeiten des Teams":"Zeit erfassen, Stunden","zeit zeiten arbeitszeit stunden stempeln ueberstunden",()=>{closeSheet();st.tab=C?"team":"zeit";render()},true],
+  ["Krankmeldung","Krank melden, AU","krank krankmeldung au arbeitsunfaehig",()=>{closeSheet();st.tab=C?"team":"ich";render()},true],
+  ["Mein Profil","Meine Daten, Vertrag, Ausrüstung","ich profil meine daten vertrag ausruestung",()=>{closeSheet();st.tab="ich";render()},!C],
+  ["Team","Mitarbeiter, Rollen, Urlaub, Zeiten","team mitarbeiter personal rollen",()=>{closeSheet();st.tab="team";render()},C],
 ].filter(f=>f[4])}
 function sIndex(){
   const R=[],add=(g,t,s,kw,run)=>R.push({g,t,s,k:nrm(`${t} ${s||""} ${kw||""}`),tn:nrm(t),run});
