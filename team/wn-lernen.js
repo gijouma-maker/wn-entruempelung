@@ -140,6 +140,27 @@ window.wnStapelAufgaben=function(att){try{
 function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapelOpen(),400);return}
   scan("",{files:[it.file],pre:it.status==="bereit"?it.pre:null,afterSave:async()=>{it.status="gespeichert";it.pre=null;await sichern();oeffne(S.items.find(i=>i.status==="bereit"))}})}
 function probeStart(files){const fs=files.slice(0,100);if(!fs.length)return;fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));sichern();neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()}
+
+/* „Teilen“ aus anderen Apps (13.12.): PDF-Rechnung/Foto in Adobe, Mail, WhatsApp … → Teilen → WN. Ein Tipp „Als WN-Beleg“, PDFs → Bild (1. Seite). */
+async function pdfBild(f){if(!window.pdfjsLib){await new Promise(r=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=r;s.onerror=r;document.head.appendChild(s);setTimeout(r,8000)});if(window.pdfjsLib)window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}
+  if(!window.pdfjsLib)return null;try{const d=await window.pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pg=await d.getPage(1),vp=pg.getViewport({scale:1.8}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.88));return b?new File([b],(f.name||"rechnung").replace(/\.pdf$/i,"")+".jpg",{type:"image/jpeg"}):null}catch(e){return null}}
+async function teilenRein(files,immer){closeSheet();if(immer)try{localStorage.setItem("wn_teilen_immer","1")}catch(e){}
+  const neuF=[];for(const f of files){if(f.type==="application/pdf"||/\.pdf$/i.test(f.name||"")){const b=await pdfBild(f);if(b)neuF.push(b);else toast("PDF konnte nicht gelesen werden: "+(f.name||""))}else neuF.push(f)}
+  if(!neuF.length)return;await laden();neuF.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();st.tab="belege";render();window.scrollTo(0,0);toast(`✓ ${neuF.length} Beleg${neuF.length>1?"e":""} übernommen – KI liest im Hintergrund`);arbeiten()}
+function teilenFenster(g){const files=(g.files||[]).filter(f=>/^image\//.test(f.type)||f.type==="application/pdf"||/\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name||""));
+  if(!files.length){toast(g.fehlt?"Bitte nochmal teilen – die App war noch nicht bereit":"Keine PDF oder Foto erhalten");return}
+  let immer=false;try{immer=localStorage.getItem("wn_teilen_immer")==="1"}catch(e){}
+  if(immer){teilenRein(files);return}
+  openSheet(`<h2>Beleg empfangen</h2><div class="small" style="margin-bottom:10px">${esc(files.length>1?files.length+" Dateien":files[0].name)}</div>
+    <button class="btn pri big" id="tlWn" style="width:100%">Als WN-Beleg übernehmen</button>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="tlImmer"><span class="small">Nächstes Mal ohne Frage übernehmen</span></label>
+    <div class="small" style="margin-top:10px;color:var(--mu)">Private Belege und Hausverwaltung bitte an JoumHome teilen – nicht hier (eigene Steuernummer).</div>`);
+  document.getElementById("tlWn").onclick=()=>teilenRein(files,document.getElementById("tlImmer")?.checked)}
+(async()=>{if(typeof window.joumGeteilt!=="function"||!/[?&]geteilt=/.test(location.search))return;
+  for(let i=0;i<60;i++){if(st.user&&st.role!=="kunde")break;await new Promise(r=>setTimeout(r,250))}
+  if(st.role==="kunde"){toast("Belege können nur Chef und Mitarbeiter teilen");return}
+  try{const g=await window.joumGeteilt();if(g)teilenFenster(g)}catch(e){toast("Teilen fehlgeschlagen")}})();
+window.__wnTeilenTest=teilenFenster;
 /* Probelauf direkt von der Belege-Seite (13.12.2026) */
 document.addEventListener("change",async e=>{if(e.target&&e.target.id==="belViele"){const fs=[...e.target.files].slice(0,200);e.target.value="";if(!fs.length)return;await laden();fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();toast(`${fs.length} Bons – KI liest im Hintergrund …`);render();arbeiten()}});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="belTest"){const fs=[...e.target.files];e.target.value="";if(!fs.length)return;laden().then(()=>{probeStart(fs);WNL.stapelOpen()})}});
