@@ -92,8 +92,8 @@ async function anlegen(it){
 }
 const fpOf=async f=>{ const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer()); return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join(""); };
 let zT=0;function zeig(){neu();clearTimeout(zT);zT=setTimeout(()=>{try{if(st.tab==="start"&&!document.querySelector("#bd.open,.sheet.open"))render()}catch(e){}},400)}
-async function sichern(){try{await iSet(offen().map(i=>({id:i.id,file:i.file})))}catch(e){}}
-async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(x&&x.file&&!S.items.some(i=>i.id===x.id))S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
+async function sichern(){try{await iSet([...offen().map(i=>({id:i.id,file:i.file})),...tests().map(i=>({id:i.id,file:["warten","lesen"].includes(i.status)?i.file:null,test:true,status:i.status==="lesen"?"warten":i.status,testD:i.testD||null,grund:i.grund||"",fp:i.fp||""}))])}catch(e){}}
+async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(!x||S.items.some(i=>i.id===x.id))return;if(x.test){if(x.file||x.status!=="warten")S.items.push({id:x.id,file:x.file||null,status:x.status||"warten",test:true,testD:x.testD||null,grund:x.grund||"",fp:x.fp||"",fpAn:x.fp?1:0});return}if(x.file)S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
 const eurX=x=>window.eur?eur(x):(+x||0).toFixed(2)+" €";
 function testBox(){const T=tests();if(!T.length)return "";const z=s=>T.filter(i=>i.status===s).length,l=z("warten")+z("lesen");
   return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><span class="row" style="gap:6px"><button class="btn sm pri" data-act="belegeKopie">📋 Für Claude kopieren</button><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></span></div>
@@ -130,7 +130,7 @@ window.wnStapelAufgaben=function(att){try{
 }catch(e){}};
 function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapelOpen(),400);return}
   scan("",{files:[it.file],pre:it.status==="bereit"?it.pre:null,afterSave:async()=>{it.status="gespeichert";it.pre=null;await sichern();oeffne(S.items.find(i=>i.status==="bereit"))}})}
-function probeStart(files){const fs=files.slice(0,100);if(!fs.length)return;fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()}
+function probeStart(files){const fs=files.slice(0,100);if(!fs.length)return;fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));sichern();neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()}
 /* Probelauf direkt von der Belege-Seite (13.12.2026) */
 document.addEventListener("change",async e=>{if(e.target&&e.target.id==="belViele"){const fs=[...e.target.files].slice(0,200);e.target.value="";if(!fs.length)return;await laden();fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();toast(`${fs.length} Bons – KI liest im Hintergrund …`);render();arbeiten()}});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="belTest"){const fs=[...e.target.files];e.target.value="";if(!fs.length)return;laden().then(()=>{probeStart(fs);WNL.stapelOpen()})}});
@@ -148,7 +148,7 @@ window.WNL={
   stapelStop:async()=>{const n=S.items.filter(i=>i.status==="warten"&&!i.test).length;S.items.forEach(i=>{if(i.status==="warten"&&!i.test)i.status="uebersprungen"});await sichern();neu();toast(n+" wartende Bons verworfen")},
   belegAbwNeu:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,abw,abwQuelle,...r}=b;if(abw?.brutto){r.brutto=abw.brutto.neu;if(r.mwstSatz!=null&&typeof mwstOf==="function")r.mwst=mwstOf(r.brutto,r.mwstSatz)}await save("belege",d.id,r);toast("Übernommen");render()},
   belegAbwAlt:async d=>{const b=st.data.belege[d.id];if(!b)return;const{_id,abw,abwQuelle,...r}=b;await save("belege",d.id,r);toast("Deine Werte bleiben");render()},
-  stapelTestLeeren:()=>{S.items=S.items.filter(i=>!i.test||i.status==="lesen");neu();toast("Probelauf gelöscht")},
+  stapelTestLeeren:()=>{S.items=S.items.filter(i=>!i.test||i.status==="lesen");sichern();neu();toast("Probelauf gelöscht")},
   stapelPruefen:()=>oeffne(S.items.find(i=>i.status==="bereit")),
   stapelPruefliste:()=>{const pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).sort((a,b)=>String(b.datum||"").localeCompare(String(a.datum||"")));
     if(!pr.length){closeSheet();toast("Alles geprüft ✓");render();return}
