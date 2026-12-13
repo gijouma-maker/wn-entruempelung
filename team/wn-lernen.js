@@ -112,15 +112,17 @@ function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
   ${z("warten")?`<button class="btn big" style="width:100%;margin-top:8px" data-act="stapelStop">⏹ Stapel stoppen (${z("warten")} wartende verwerfen)</button>`:""}
   ${offen().slice(0,60).map(i=>{const v=i.pre?.res?.v;return `<div class="card"><div class="spread"><b>Bon ${S.items.indexOf(i)+1}${v?.haendler?` · ${E(v.haendler)}`:""}</b><span class="small">${TX[i.status]}${i.grund&&i.status==="bereit"?` · ${E(i.grund)}`:""}</span></div>${v?`<div class="small">${v.gesamt!=null?eurX(v.gesamt):""} ${v.datum?D(v.datum):""}</div>`:""}<div class="row"><button class="btn sm" data-act="stapelSkip" data-id="${i.id}">Überspringen</button>${i.status==="bereit"||i.status==="fehler"?`<button class="btn sm" data-act="stapelEinzeln" data-id="${i.id}">Öffnen</button>`:""}</div></div>`}).join("")}`}
 function neu(){document.querySelectorAll("#stapelBox,[data-stapelbox]").forEach(b=>b.innerHTML=box())}
+/* Zeit-Wächter: kein Schritt darf ewig hängen (Bon 3 blieb stundenlang auf „KI liest“ – 13.12.) */
+const zeitW=(p,ms,was)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error(was)),ms))]);
 async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
   try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";it.t0=Date.now();neu();
-    try{it.fp=it.fp||await fpOf(it.file)}catch(e){}
+    try{it.fp=it.fp||await zeitW(fpOf(it.file),30000,"Fingerabdruck hängt")}catch(e){}
     if(it.fp&&((!it.test&&list("belege").some(b=>b.bonFp===it.fp))||S.items.some(o=>o!==it&&o.fp===it.fp&&o.fpAn&&!!o.test===!!it.test&&o.status!=="fehler"&&(it.test||["warten","lesen","bereit"].includes(o.status))))){it.status=it.test?"test-doppelt":"doppelt";it.grund="Gleiches Foto schon hochgeladen";it.pre=null;await sichern();zeig();continue}
     it.fpAn=1;
-    try{const imgs=[await compress(it.file,1600)];const C=lcGet(it.fp);it.t0=Date.now();const res=C||await Promise.race([wnBelegLesen([it.file],imgs),new Promise(r=>setTimeout(()=>r({err:"KI hat 5 Minuten nicht geantwortet – übersprungen"}),300000))]);if(!C){S.zeiten=(S.zeiten||[]).concat([Date.now()-it.t0]).slice(-10)}if(!C&&res&&!res.err)lcSet(it.fp,res);it.pre={imgs,res};
+    try{const imgs=[await zeitW(compress(it.file,1600),60000,"Foto lässt sich nicht öffnen – übersprungen")];const C=lcGet(it.fp);it.t0=Date.now();const res=C||await Promise.race([wnBelegLesen([it.file],imgs),new Promise(r=>setTimeout(()=>r({err:"KI hat 5 Minuten nicht geantwortet – übersprungen"}),300000))]);if(!C){S.zeiten=(S.zeiten||[]).concat([Date.now()-it.t0]).slice(-10)}if(!C&&res&&!res.err)lcSet(it.fp,res);it.pre={imgs,res};
       if(res?.err)it.status="fehler";
-      else if(it.verwerfen){it.status="uebersprungen";it.pre=null}else{const e=await anlegen(it);if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
-    }catch(e){it.status="fehler"}await sichern();zeig()}}
+      else if(it.verwerfen){it.status="uebersprungen";it.pre=null}else{const e=await zeitW(anlegen(it),90000,"Speichern hängt – übersprungen");if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
+    }catch(e){it.status="fehler";it.grund=(e&&e.message)||"Fehler"}await sichern();zeig()}}
   finally{S.laeuft=false}
   const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
   if(tests().length&&!tests().some(i=>["warten","lesen"].includes(i.status)))toast(`🧪 Probelauf fertig: ${tests().filter(i=>i.status==="test-ok").length} würden gespeichert, ${tests().filter(i=>i.status==="test-pruefen").length} zum Prüfen – nichts gespeichert`);
