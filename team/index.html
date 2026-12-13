@@ -76,8 +76,10 @@ nav.tabs button[aria-current=page]{color:var(--accL);font-weight:800}
 .pill{display:inline-flex;align-items:center;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--s3);color:var(--soft);border:1px solid var(--line)}
 .pill.neu{background:var(--acc);color:var(--onAcc);border-color:var(--acc)}
 .pill.akt{background:var(--accBg);color:var(--accL);border-color:var(--accBg)}
-.wnhero{cursor:pointer}.wnbig{display:block;font-family:Montserrat,sans-serif;font-size:clamp(28px,9vw,38px);font-weight:800;color:var(--head);margin:4px 0 6px;font-variant-numeric:tabular-nums}.wnbig.neg{color:#f87171}.wnrow{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mu)}.wnrow b{color:var(--ink);font-weight:600}.wnplan{display:flex;flex-direction:column;gap:2px;margin-top:6px}.wnpl{display:flex;gap:12px;align-items:flex-start;text-align:start;background:none;border:0;border-left:2px solid var(--line);padding:6px 0 6px 10px;color:var(--ink);cursor:pointer;font:inherit}.wnpl.heute{border-left-color:#3B82F6}.wnpl>b{min-width:52px;font-variant-numeric:tabular-nums;color:#3B82F6}.wnpl>span{display:flex;flex-direction:column;min-width:0}.wnplt{font-weight:600}
+.wnhero{cursor:pointer}.wnbig{display:block;font-family:Montserrat,sans-serif;font-size:clamp(28px,9vw,38px);font-weight:800;color:var(--head);margin:4px 0 6px;font-variant-numeric:tabular-nums}.wnbig.neg{color:#f87171}.wnrech{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13px;color:var(--mu);margin:2px 0 8px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.wnrech b{color:var(--ink);font-weight:600;text-align:end;font-variant-numeric:tabular-nums}#teamkal{scroll-margin-top:120px}
+.wnrow{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mu)}.wnrow b{color:var(--ink);font-weight:600}.wnplan{display:flex;flex-direction:column;gap:2px;margin-top:6px}.wnpl{display:flex;gap:12px;align-items:flex-start;text-align:start;background:none;border:0;border-left:2px solid var(--line);padding:6px 0 6px 10px;color:var(--ink);cursor:pointer;font:inherit}.wnpl.heute{border-left-color:#3B82F6}.wnpl>b{min-width:52px;font-variant-numeric:tabular-nums;color:#3B82F6}.wnpl>span{display:flex;flex-direction:column;min-width:0}.wnplt{font-weight:600}
 .kwidlink{background:none;border:0;color:#FCA5A5;text-decoration:underline;font:inherit;font-size:13px;margin-top:8px;cursor:pointer;padding:0}
+.tkwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--s1);-webkit-overflow-scrolling:touch}.tk{border-collapse:collapse;font-size:12px;min-width:100%}.tk th,.tk td{padding:4px 0;min-width:24px;text-align:center;border-bottom:1px solid var(--line)}.tk thead th{font-weight:600;color:var(--mu);font-size:11px;line-height:1.1}.tk thead th span{display:block;font-weight:400;font-size:10px}.tk .tk-name{position:sticky;left:0;background:var(--s1);text-align:start;padding:4px 8px;min-width:64px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600;z-index:1}.tk .tk-heute{color:#3B82F6}.tk .tk-mo{border-left:1px solid var(--s3)}.tk-u{background:rgba(59,130,246,.25);color:#93C5FD;font-weight:700}.tk-b{outline:1.5px dashed #3B82F6;outline-offset:-3px;color:#93C5FD}.tk-k{background:rgba(239,68,68,.22);color:#FCA5A5;font-weight:700}.tk-n{background:var(--s3);color:var(--mu)}.tk-eins{color:var(--mu)}.tk-zuviel{background:#7f1d1d;color:#fff;font-weight:700}.tk tfoot th,.tk tfoot td{border-bottom:0}.tkleg{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:6px 2px}.tkleg span{display:inline-block;min-width:18px;text-align:center;border-radius:4px;padding:0 3px}
 .uchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 .kwidbtn{border:1.5px solid #e05a4f!important;color:#FCA5A5!important;background:rgba(224,90,79,.08)!important;width:100%}.kwidok{background:#e05a4f!important;color:#fff!important;border-color:#e05a4f!important;width:100%}.kwidfuss{text-align:center;margin:14px 0 2px;color:var(--soft)}.kwidfuss a{color:#FCA5A5;text-decoration:underline}
 .kpi:has(.kpic){display:flex;align-items:center;gap:10px}.kpic{flex:none;width:42px;height:42px;border-radius:50%;border:1.5px solid #CBD5E1;background:rgba(59,130,246,.12);color:#3B82F6;display:flex;align-items:center;justify-content:center}.kpic svg{width:24px;height:24px}.kpit{display:flex;flex-direction:column;min-width:0}
@@ -411,6 +413,21 @@ function monthSum(ym){
   const aus=aktiv("belege").filter(b=>String(b.datum).startsWith(ym)).reduce((a,b)=>a+(Number(b.brutto)||0),0);
   return{ein,aus};
 }
+
+/* Reingewinn je Monat (13.12., Giyan): Umsatz netto − Belege netto − Löhne − Sozialabgaben (Arbeitgeber, geschätzt) */
+const LOHN_RE=/lohn|gehalt|personal/i, SOZ_RE=/sozial|krankenkasse|minijob|berufsgenoss|rentenversich/i;
+function gewinnMonat(ym){
+  const ein=list("einnahmen").filter(e=>String(e.datum).startsWith(ym)),bel=aktiv("belege").filter(b=>String(b.datum).startsWith(ym));
+  const net=x=>(+x.brutto||0)-(+x.mwst||0);
+  const umsatz=ein.reduce((a,e)=>a+net(e),0);
+  let belege=0,lohnGeb=0,sozGeb=0;bel.forEach(b=>{const v=net(b)-(+b.privat||0),k=String(b.kategorie||"")+" "+String(b.haendler||"");if(SOZ_RE.test(k))sozGeb+=v;else if(LOHN_RE.test(k))lohnGeb+=v;else belege+=v});
+  let lohn=lohnGeb,soz=sozGeb,geschaetzt=false;
+  if(!lohnGeb){const m0=ym+"-01",m1=ym+"-31";(typeof teamList==="function"?teamList():[]).forEach(t=>{const v=doc("vertraege",t._id);if(!v||!v.lohn)return;if(v.beginn&&v.beginn>m1)return;if(v.ende&&v.ende<m0)return;
+      let l=0;if(v.lohnart==="pro Monat")l=+v.lohn;else{const z=doc("zeiten",t._id)||{};const min=(z.eintraege||[]).filter(e=>String(e.start).startsWith(ym)).reduce((a,e)=>a+entMin(e),0);l=min/60*(+v.lohn)}
+      if(l>0){lohn+=l;if(!sozGeb)soz+=l*(v.art==="Minijob"?0.3117:v.art==="Aushilfe"?0:0.21);geschaetzt=true}})}
+  return{umsatz,belege,lohn,soz,gewinn:umsatz-belege-lohn-soz,geschaetzt};
+}
+
 /* Heute zu tun – wie bei Apple: Wartet · Verschieben · Erledigt */
 const hzKey=x=>{let h=0;const t=String(x.t)+"|"+String(x.s);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return "h"+(h>>>0).toString(36)};
 function hzState(){if(!st.hz){st.hz={};try{st.hz=JSON.parse(localStorage.getItem("wn_heute")||"{}")}catch(e){}try{st.db&&st.db.collection("einstellungen").doc("heute").get().then(d=>{if(d.exists){st.hz={...d.data(),...st.hz};render()}}).catch(()=>{})}catch(e){}}const T=today(),alt=new Date(Date.now()-60*864e5).toISOString().slice(0,10);for(const k in st.hz){const z=st.hz[k];if((z.s==="done"&&z.t<alt)||(z.s==="bis"&&z.d<T))delete st.hz[k]}return st.hz}
@@ -441,14 +458,22 @@ function startHint(){const o=allUrlaub().filter(a=>a.status==="beantragt").lengt
 function vStart(){
   const t=list("tickets"),ym=today().slice(0,7),ms=monthSum(ym),y=ym.slice(0,4),nowM=+ym.slice(5,7);
   const c=s=>t.filter(x=>x.status===s).length;
-  let jE=0;for(let m=1;m<=nowM;m++){const x=monthSum(`${y}-${String(m).padStart(2,"0")}`);jE+=x.ein-x.aus}
+  let jG=0,jU=0;for(let m=1;m<=nowM;m++){const x=gewinnMonat(`${y}-${String(m).padStart(2,"0")}`);jG+=x.gewinn;jU+=x.umsatz}
+  const G=gewinnMonat(ym);
   const erg=ms.ein-ms.aus,heute=today();
   const plan=t.filter(x=>x.termin&&String(x.termin).slice(0,10)>=heute&&!["Erledigt","Bezahlt","Storniert","Abgelehnt"].includes(x.status)).sort((a,b)=>String(a.termin).localeCompare(String(b.termin))).slice(0,4);
   const zeit=x=>{const d=String(x.termin);return d.slice(0,10)===heute?(d.slice(11,16)||"heute"):fD(d.slice(0,10)).slice(0,6)+(d.slice(11,16)?" "+d.slice(11,16):"")};
   return `<section class="card wnhero" data-act="tab" data-tab="geld" role="button" tabindex="0">
-    <div class="spread"><span class="small">${MONATE[new Date().getMonth()]} ${y} · bisher verdient</span><span class="small">Finanzen ›</span></div>
-    <b class="wnbig ${erg<0?"neg":""}">${erg<0?"−":""}${eur(Math.abs(erg))}</b>
-    <div class="wnrow"><span>Einnahmen <b>${eur(ms.ein)}</b></span><span>Ausgaben <b>${eur(ms.aus)}</b></span><span>Jahr ${y} <b>${eur(jE)}</b></span></div>
+    <div class="spread"><span class="small">${MONATE[new Date().getMonth()]} ${y} · Reingewinn bisher</span><span class="small">Finanzen ›</span></div>
+    <b class="wnbig ${G.gewinn<0?"neg":""}">${G.gewinn<0?"−":""}${eur(Math.abs(G.gewinn))}</b>
+    <div class="wnrech">
+      <span>Umsatz (netto)</span><b>${eur(G.umsatz)}</b>
+      <span>− Belege / Material</span><b>${eur(G.belege)}</b>
+      <span>− Löhne</span><b>${eur(G.lohn)}</b>
+      <span>− Sozialabgaben${G.geschaetzt?" (geschätzt)":""}</span><b>${eur(G.soz)}</b>
+    </div>
+    <div class="wnrow"><span>Jahr ${y}: Umsatz <b>${eur(jU)}</b></span><span>Reingewinn <b>${eur(jG)}</b></span></div>
+    <div class="small" style="margin-top:4px">Vor Einkommen-/Gewerbesteuer.${G.geschaetzt?" Löhne aus Verträgen und Arbeitszeiten, Sozialabgaben Arbeitgeber geschätzt (Minijob 31,17 %, sonst ca. 21 %).":""}</div>
   </section>
   <section class="card"><div class="spread"><h3>${plan.length?"Als Nächstes":"Tagesplan"}</h3><button class="btn sm" data-act="tab" data-tab="tickets">Alle ›</button></div>
     ${plan.length?`<div class="wnplan">${plan.map(x=>`<button class="wnpl ${String(x.termin).slice(0,10)===heute?"heute":""}" data-act="openTicket" data-id="${esc(x._id)}"><b>${esc(zeit(x))}</b><span><span class="wnplt">${esc(x.titel||x.leistung||"Auftrag")}${x.kunde?.name?" · "+esc(x.kunde.name):""}</span><span class="small">${esc([x.kunde?.ort,(x.zugewiesen||[]).length?(x.zugewiesen.length+" Leute"):"noch niemand eingeteilt",x.angebot?eur(x.angebot):""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div>`:`<p class="small">Keine Termine geplant. Termine trägst du im Auftrag ein.</p>`}
@@ -856,16 +881,34 @@ function vPlan(compact){
 function planBar(a){const s=new Date(a.von.slice(0,7)+"-01T12:00:00"),days=new Date(s.getFullYear(),s.getMonth()+1,0).getDate();const d1=Number(a.von.slice(8,10)),d2=a.bis.slice(0,7)===a.von.slice(0,7)?Number(a.bis.slice(8,10)):days;return `<div style="position:relative;height:8px;border-radius:4px;background:var(--s3);margin-top:4px" aria-hidden="true"><span style="position:absolute;top:0;bottom:0;left:${(d1-1)/days*100}%;width:${(d2-d1+1)/days*100}%;border-radius:4px;background:${a.status==="genehmigt"?"var(--acc)":"var(--accL)"};opacity:${a.status==="genehmigt"?1:.55}"></span></div>`}
 function overlap(von,bis,exceptKey){return allUrlaub().filter(a=>a.key!==exceptKey&&a.status!=="abgelehnt"&&a.von<=bis&&a.bis>=von)}
 
+
+/* ===== Teamkalender (13.12., Giyan): Tabelle, wer wann weg ist – Chef sieht Urlaub/beantragt/krank, Mitarbeiter nur Urlaub bzw. „nicht da“ ===== */
+function teamKalender(chef,tage){
+  tage=tage||28;const tl=teamList();if(!tl.length)return `<div class="empty">Noch keine Mitarbeiter im Team.</div>`;
+  const d0=new Date(today()+"T12:00:00"),days=[];for(let i=0;days.length<tage&&i<tage*2;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);if(d.getDay()===0)continue;days.push(d)}
+  const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const U=allUrlaub().filter(a=>a.status!=="abgelehnt");
+  const zelle=(k,ds)=>{const u=U.find(a=>a.key===k&&a.von<=ds&&a.bis>=ds);const kr=(doc("krank",k)?.meldungen||[]).find(m=>m.von<=ds&&(!m.bis||m.bis>=ds));
+    if(kr)return chef?["K","tk-k","krank"]:["–","tk-n","nicht da"];
+    if(u)return u.status==="genehmigt"?["U","tk-u","Urlaub"]:["?","tk-b","beantragt"];return null};
+  const limit=Math.max(1,Number(st.firma?.maxWeg)||1);
+  let kopf="",reihen="",fuss="";const weg=days.map(()=>0);
+  days.forEach((d,i)=>{const ds=iso(d),wt=["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()];kopf+=`<th class="${ds===today()?"tk-heute":""}${d.getDay()===1&&i?" tk-mo":""}"><span>${wt}</span>${d.getDate()}.</th>`});
+  tl.forEach(t=>{let r=`<th class="tk-name">${esc((t.name||"").split(" ")[0])}</th>`;days.forEach((d,i)=>{const z=zelle(t._id,iso(d));if(z)weg[i]++;r+=`<td class="${z?z[1]:""}${d.getDay()===1&&i?" tk-mo":""}" ${z?`title="${esc(t.name)}: ${z[2]}"`:""}>${z?z[0]:""}</td>`});reihen+=`<tr>${r}</tr>`});
+  days.forEach((d,i)=>{fuss+=`<td class="${weg[i]>limit?"tk-zuviel":weg[i]?"tk-eins":""}${d.getDay()===1&&i?" tk-mo":""}">${weg[i]||""}</td>`});
+  const engpass=days.filter((d,i)=>weg[i]>limit).length;
+  return `<div class="tkwrap"><table class="tk"><thead><tr><th class="tk-name"></th>${kopf}</tr></thead><tbody>${reihen}</tbody><tfoot><tr><th class="tk-name">weg</th>${fuss}</tr></tfoot></table></div>
+  <div class="tkleg small"><span class="tk-u">U</span> Urlaub <span class="tk-b">?</span> beantragt ${chef?`<span class="tk-k">K</span> krank`:`<span class="tk-n">–</span> nicht da`} <span class="tk-zuviel">2</span> mehr als ${limit} weg</div>
+  ${chef&&engpass?`<div class="note" style="margin-top:6px">⚠ An ${engpass} Tag${engpass>1?"en":""} sind mehr als ${limit} Mitarbeiter weg.</div>`:""}`;
+}
 /* --- Mitarbeiter: Urlaub-Tab --- */
 function vUrlaub(){
   const k=meKey(),y=String(new Date().getFullYear()),s=urlaubStand(k,y),mine=allUrlaub().filter(a=>a.key===k).reverse();
   return `<div class="kpis"><div class="kpi" style="cursor:default"><b>${s.anspruch||"–"}</b><span>Urlaubstage ${y}</span></div><div class="kpi" style="cursor:default"><b>${s.gen}</b><span>genehmigt</span></div><div class="kpi" style="cursor:default"><b>${s.off}</b><span>beantragt</span></div><div class="kpi" style="cursor:default"><b>${s.anspruch?s.rest:"–"}</b><span>Rest</span></div></div>
-  ${kMine()}
-  <div class="krow2"><button class="btn pri" data-act="uNew">Urlaub beantragen</button><button class="btn" data-act="kNew">Krank melden</button></div>
+  <button class="btn pri big" data-act="uNew" style="width:100%">Urlaub beantragen</button>
+  <h2 class="kcap">Wer ist wann weg? (nächste 4 Wochen)</h2>${teamKalender(false)}
   <h2 class="kcap">Meine Anträge</h2>
-  ${mine.length?`<div class="list">${mine.map(a=>`<div class="item" style="cursor:default"><div class="head"><b>${esc(fD(a.von))} – ${esc(fD(a.bis))}</b>${stBadge(a.status)}</div><div class="meta">${a.tage} Arbeitstage · ${esc(a.art)}${a.notiz?` · ${esc(a.notiz)}`:""}${a.grund?` · Chef: ${esc(a.grund)}`:""}</div>${a.status==="beantragt"?`<div class="row" style="margin-top:6px"><button class="btn sm" data-act="uDel" data-id="${esc(a.id)}">Antrag zurückziehen</button></div>`:""}</div>`).join("")}</div>`:`<div class="empty">Noch keine Anträge.</div>`}
-  <h2 class="kcap">Heute im Team</h2>${vHeute(true)}
-  <h2 class="kcap">Urlaubsplan Team</h2>${vPlan()}`;
+  ${mine.length?`<div class="list">${mine.map(a=>`<div class="item" style="cursor:default"><div class="head"><b>${esc(fD(a.von))} – ${esc(fD(a.bis))}</b>${stBadge(a.status)}</div><div class="meta">${a.tage} Arbeitstage · ${esc(a.art)}${a.notiz?` · ${esc(a.notiz)}`:""}${a.grund?` · Chef: ${esc(a.grund)}`:""}</div>${a.status==="beantragt"?`<div class="row" style="margin-top:6px"><button class="btn sm" data-act="uDel" data-id="${esc(a.id)}">Antrag zurückziehen</button></div>`:""}</div>`).join("")}</div>`:`<div class="empty">Noch keine Anträge.</div>`}`;
 }
 function uNewDialog(){
   openSheet(`<div class="spread"><h2>Urlaub beantragen</h2><button class="btn sm" data-act="close">Schließen</button></div>
@@ -1052,12 +1095,13 @@ async function vPdf(k){
 function vPersonal(){
   const tl=teamList(),offen=allUrlaub().filter(a=>a.status==="beantragt"),ym=today().slice(0,7);
   const ohne=list("personen").filter(p=>p.rolle==="mitarbeiter"&&!doc("team",p._id));
-  return `<div class="spread"><h2 class="kcap" style="margin:0">Mitarbeiter (${tl.length})</h2><button class="btn sm pri" data-act="maNew">Mitarbeiter hinzufügen</button></div>
+  return `<h2 class="kcap" id="teamkal">Teamkalender – wer ist wann weg?</h2>${teamKalender(true)}
+  ${offen.length?`<h2 class="kcap">Offene Urlaubsanträge (${offen.length})</h2><div class="list">${offen.map(a=>{const ov=overlap(a.von,a.bis,a.key),s=urlaubStand(a.key,a.von.slice(0,4));return `<div class="item" style="cursor:default"><div class="head"><b>${esc(maName(a.key))}</b>${stBadge(a.status)}</div><div class="meta">${esc(fD(a.von))} – ${esc(fD(a.bis))} · ${a.tage} Tage · ${esc(a.art)}${a.notiz?` · ${esc(a.notiz)}`:""}${s.anspruch?` · Rest danach ${s.rest-(a.art==="Urlaub"?a.tage:0)} Tage`:""}</div>${ov.length?`<div class="small" style="color:var(--accL)">Gleichzeitig weg: ${ov.map(o=>esc(maName(o.key))).join(", ")}</div>`:""}<div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="uOk" data-id="${esc(a.id)}" data-k="${esc(a.key)}">Genehmigen</button><button class="btn sm" data-act="uNo" data-id="${esc(a.id)}" data-k="${esc(a.key)}">Ablehnen</button></div></div>`}).join("")}</div>`:""}
+  <div class="spread" style="margin-top:14px"><h2 class="kcap" style="margin:0">Mitarbeiter (${tl.length})</h2><button class="btn sm pri" data-act="maNew">Mitarbeiter hinzufügen</button></div>
   ${ohne.length?`<div class="note">${ohne.length} Person(en) haben die App geöffnet, sind aber noch nicht im Team: ${ohne.map(p=>`<button class="btn sm" data-act="maFromP" data-k="${esc(p._id)}" style="margin:4px 4px 0 0">${esc(nameOf(p._id))} aufnehmen</button>`).join("")}</div>`:""}
   ${tl.length?`<div class="list">${tl.map(t=>{const k=t._id,z=doc("zeiten",k)||{},m=(z.eintraege||[]).filter(e=>String(e.start).slice(0,7)===ym).reduce((s,e)=>s+entMin(e),0),v=doc("vertraege",k),b=doc("vbest",k),ok=v&&b&&b.sig&&b.sig.stand===v.stand;
     return `<button class="item" data-act="openMa" data-k="${esc(k)}" style="text-align:start"><div class="head"><b>${esc(t.name)}</b>${z.laufend?`<span class="pill akt">arbeitet seit ${esc(fT(z.laufend.start))}</span>`:""}</div><div class="meta">${t.uid?"App-Zugang":"ohne App-Zugang"} · ${v?esc(v.art||"Vertrag"):"kein Vertrag"}${v?ok?" · bestätigt":" · nicht bestätigt":""} · ${hrs(m)} im ${MONATE[new Date().getMonth()]} · ${((v&&v.ausruestung)||[]).filter(a=>!a.rueckgabe).length} Ausrüstung</div></button>`}).join("")}</div>`:`<div class="empty">Noch keine Mitarbeiter. Fügen Sie sie hier hinzu.</div>`}
-  ${offen.length?`<h2 class="kcap">Offene Urlaubsanträge (${offen.length})</h2><div class="list">${offen.map(a=>{const ov=overlap(a.von,a.bis,a.key),s=urlaubStand(a.key,a.von.slice(0,4));return `<div class="item" style="cursor:default"><div class="head"><b>${esc(maName(a.key))}</b>${stBadge(a.status)}</div><div class="meta">${esc(fD(a.von))} – ${esc(fD(a.bis))} · ${a.tage} Tage · ${esc(a.art)}${a.notiz?` · ${esc(a.notiz)}`:""}${s.anspruch?` · Rest danach ${s.rest-(a.art==="Urlaub"?a.tage:0)} Tage`:""}</div>${ov.length?`<div class="small" style="color:var(--accL)">Gleichzeitig weg: ${ov.map(o=>esc(maName(o.key))).join(", ")}</div>`:""}<div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="uOk" data-id="${esc(a.id)}" data-k="${esc(a.key)}">Genehmigen</button><button class="btn sm" data-act="uNo" data-id="${esc(a.id)}" data-k="${esc(a.key)}">Ablehnen</button></div></div>`}).join("")}</div>`:""}
-  <h2 class="kcap">Urlaubsplan</h2>${vPlan(false)}
+
   <div class="card"><div class="spread"><h3>Arbeitszeiten exportieren</h3><button class="btn sm" data-act="zCsv">Monat als CSV kopieren</button></div><p class="small" style="margin:6px 0 0">Alle Zeiten des laufenden Monats, zum Beispiel für die Lohnabrechnung.</p></div>`;
 }
 function openMa(k,tab){
@@ -2597,7 +2641,7 @@ function sFunktionen(){const C=isChef();return[
   ["Team & Firma","Firmendaten, Preise, Logo, Rechtliches","team firma preise logo impressum rechtliches vihb anzeige einstellungen",()=>{closeSheet();st.tab="team";render()},C],
   ["Sprache","Sprache der App ändern","sprache language taal dil lingua",()=>uiLangSheet(),true],
   ["Belege","Alle Belege","belege ausgaben quittungen",()=>{closeSheet();st.tab="belege";render()},true],
-  ["Urlaub",C?"Urlaubsanträge prüfen, Urlaubsplan":"Urlaub beantragen, Resturlaub","urlaub ferien frei antrag abwesend resturlaub urlaubsplan",()=>{closeSheet();st.tab=C?"team":"urlaub";render()},true],
+  ["Urlaub",C?"Teamkalender, Anträge prüfen":"Urlaub beantragen, wer ist wann weg","urlaub ferien frei antrag abwesend resturlaub urlaubsplan teamkalender kalender",()=>{closeSheet();st.tab=C?"team":"urlaub";render();if(C)setTimeout(()=>document.getElementById("teamkal")?.scrollIntoView({behavior:"smooth"}),80)},true],
   ["Arbeitszeit",C?"Zeiten des Teams":"Zeit erfassen, Stunden","zeit zeiten arbeitszeit stunden stempeln ueberstunden",()=>{closeSheet();st.tab=C?"team":"zeit";render()},true],
   ["Krankmeldung","Krank melden, AU","krank krankmeldung au arbeitsunfaehig",()=>{closeSheet();st.tab=C?"team":"ich";render()},true],
   ["Mein Profil","Meine Daten, Vertrag, Ausrüstung","ich profil meine daten vertrag ausruestung",()=>{closeSheet();st.tab="ich";render()},!C],
