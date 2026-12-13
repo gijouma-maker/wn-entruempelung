@@ -130,6 +130,9 @@ window.wnStapelAufgaben=function(att){try{
 }catch(e){}};
 function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapelOpen(),400);return}
   scan("",{files:[it.file],pre:it.status==="bereit"?it.pre:null,afterSave:async()=>{it.status="gespeichert";it.pre=null;await sichern();oeffne(S.items.find(i=>i.status==="bereit"))}})}
+function probeStart(files){const fs=files.slice(0,100);if(!fs.length)return;fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()}
+/* Probelauf direkt von der Belege-Seite (13.12.2026) */
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="belTest"){const fs=[...e.target.files];e.target.value="";if(!fs.length)return;laden().then(()=>{probeStart(fs);WNL.stapelOpen()})}});
 window.WNL={
   stapelOpen:async()=>{await laden();
     const prN=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).length;
@@ -145,7 +148,7 @@ window.WNL={
     <div id="stapelBox">${box()}</div>
     ${isChef()&&(list("belege").length||S.items.length)?`<div class="card" style="border:1px dashed #ef4444;margin-top:14px"><b>Alles zurücksetzen</b><div class="small" style="margin:4px 0 8px">Nur solange WN noch nicht richtig läuft: stoppt den Stapel und löscht <b>alle ${list("belege").length} Belege</b> in WN (z. B. versehentlich hochgeladene JoumHome-Bons). Der Lern-Speicher der KI bleibt.</div><button class="btn" style="width:100%;color:#ef4444;border-color:#ef4444" data-act="belegeReset">🗑 Alle Belege löschen und Stapel stoppen</button></div>`:""}`);
     const inp=document.getElementById("stapelIn");if(inp)inp.onchange=async()=>{const fs=[...inp.files].slice(0,200);fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();neu();toast(`${fs.length} Bons im Stapel – KI liest …`);arbeiten()};
-    const ti=document.getElementById("stapelTest");if(ti)ti.onchange=()=>{const fs=[...ti.files].slice(0,100);fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()};
+    const ti=document.getElementById("stapelTest");if(ti)ti.onchange=()=>{probeStart([...ti.files]);ti.value=""};
     if(S.items.some(i=>i.status==="warten"))arbeiten()},
   belegeKopie:()=>{const T=tests(),pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)),St=S.items.filter(i=>!i.test);
     const txt="WN-Belege "+new Date().toLocaleString("de-DE")+"\n\nZum Prüfen ("+pr.length+"):\n"+pr.map((b,n)=>`${n+1}: ${b.haendler||"?"} | ${(+b.brutto||0).toFixed(2)} | ${b.datum} | ${b.kategorie||""}${b.privat?` | privat ${(+b.privat).toFixed(2)}`:""}${(b.positionen||[]).length?` | ${b.positionen.length} Pos.`:""}`).join("\n")

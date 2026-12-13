@@ -43,6 +43,7 @@ nav.tabs button svg{width:22px;height:22px}
 .btn.btn{white-space:normal;text-align:center;line-height:1.25;overflow-wrap:anywhere;max-width:100%}
 .bkopf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}.bk{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}.bk b{font-size:15px}.bk small{color:var(--mu);font-size:12px}.bk svg{color:#3B82F6}.bk.pri{background:#3B82F6;border-color:#3B82F6;color:#fff}.bk.pri svg,.bk.pri small{color:#fff}.bk.pri small{opacity:.85}
 .bkrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.bkprobe{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 10px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.06);cursor:pointer}.bkprobe>span:first-child{font-size:22px}.bkprobe b{display:block;font-size:14.5px}.bkprobe small{color:var(--mu);font-size:12px}.bkprobe .chev{margin-left:auto;color:var(--mu);font-size:20px}
 nav.tabs button.navplus{padding:2px 0}nav.tabs button.navplus i{width:48px;height:48px;border-radius:50%;background:#3B82F6;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(59,130,246,.4)}nav.tabs button.navplus svg{width:24px;height:24px}
 .storys{display:flex;gap:12px;overflow-x:auto;padding:8px 4px 8px;margin:-6px -4px 4px;scrollbar-width:none}.storys::-webkit-scrollbar{display:none}
 .story{flex:none;width:64px;background:none;border:0;padding:0;color:var(--ink);font-size:11px;line-height:1.25;text-align:center;cursor:pointer;font-family:inherit}
@@ -1124,6 +1125,7 @@ function vBelege(){
   bs.sort((a,b)=>String(b.datum).localeCompare(a.datum));
   const ym=today().slice(0,7),sum=bs.filter(b=>!b.storniert&&String(b.datum).startsWith(ym)).reduce((a,b)=>a+(Number(b.brutto)||0),0);
   return `<div class="bkopf"><button class="bk pri" data-act="scan">${svg("cam").replace("<svg","<svg width=24 height=24")}<b>Fotografieren</b><small>ein Bon</small></button><button class="bk" data-act="stapelOpen">${svg("belege").replace("<svg","<svg width=24 height=24")}<b>Viele Bons</b><small>hochladen · prüfen</small></button></div>
+  <label class="bkprobe" for="belTest"><span>🧪</span><span><b>Probelauf</b><small>Bons nur testen – es wird nichts gespeichert</small></span><span class="chev">›</span></label><input id="belTest" type="file" accept="image/*" multiple hidden>
   <div class="bkrow"><button class="btn sm" data-act="belegeKopie">📋 Für Claude kopieren</button><button class="btn sm" data-act="lernOpen">Lern-Speicher</button></div>
   <div class="small">Tanken, Werkzeug, Deponie, Material: Foto machen – die KI liest Händler, Datum, Betrag, MwSt und Kategorie.</div>
   <div class="spread"><h2>${isChef()?"Alle Belege":"Meine Belege"}</h2><span class="small">Diesen Monat: ${eur(sum)}</span></div>
