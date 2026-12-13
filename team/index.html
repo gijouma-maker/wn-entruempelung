@@ -461,34 +461,21 @@ function vZuTun(){
 }
 function startHint(){const o=allUrlaub().filter(a=>a.status==="beantragt").length,run=[],kr=teamList().filter(t=>krankNow(t._id)),ue=offeneRechnungen().filter(x=>x.ueber>0).length;return (o||kr.length||ue)?`<div class="card" style="display:flex;flex-direction:column;gap:6px">${ue?`<button class="btn" data-act="tab" data-tab="geld" style="border-color:#f59e0b">${ue} überfällige Rechnung${ue>1?"en":""} – Erinnerung senden</button>`:""}${o?`<button class="btn" data-act="tab" data-tab="team">${o} offene${o===1?"r":""} Urlaubsantr${o===1?"ag":"äge"} prüfen</button>`:""}${kr.length?`<div class="small">Krank gemeldet: ${kr.map(t=>esc(t.name)).join(", ")}</div>`:""}</div>`:""}
 function vStart(){
-  const t=list("tickets"),ym=today().slice(0,7),ms=monthSum(ym),y=ym.slice(0,4),nowM=+ym.slice(5,7);
+  const t=list("tickets"),ym=today().slice(0,7),ms=monthSum(ym);
   const c=s=>t.filter(x=>x.status===s).length;
-  let jG=0,jU=0;for(let m=1;m<=nowM;m++){const x=gewinnMonat(`${y}-${String(m).padStart(2,"0")}`);jG+=x.gewinn;jU+=x.umsatz}
-  const G=gewinnMonat(ym);
-  const erg=ms.ein-ms.aus,heute=today();
-  const plan=t.filter(x=>x.termin&&String(x.termin).slice(0,10)>=heute&&!["Erledigt","Bezahlt","Storniert","Abgelehnt"].includes(x.status)).sort((a,b)=>String(a.termin).localeCompare(String(b.termin))).slice(0,4);
-  const zeit=x=>{const d=String(x.termin);return d.slice(0,10)===heute?(d.slice(11,16)||"heute"):fD(d.slice(0,10)).slice(0,6)+(d.slice(11,16)?" "+d.slice(11,16):"")};
-  return `<section class="card wnhero" data-act="tab" data-tab="geld" role="button" tabindex="0">
-    <div class="spread"><span class="small">${MONATE[new Date().getMonth()]} ${y} · Reingewinn bisher</span><span class="small">Finanzen ›</span></div>
-    <b class="wnbig ${G.gewinn<0?"neg":""}">${G.gewinn<0?"−":""}${eur(Math.abs(G.gewinn))}</b>
-    <div class="wnrech">
-      <span>Umsatz (netto)</span><b>${eur(G.umsatz)}</b>
-      <span>− Belege / Material</span><b>${eur(G.belege)}</b>
-      <span>− Löhne</span><b>${eur(G.lohn)}</b>
-      <span>− Sozialabgaben${G.geschaetzt?" (geschätzt)":""}</span><b>${eur(G.soz)}</b>
-    </div>
-    <div class="wnrow"><span>Jahr ${y}: Umsatz <b>${eur(jU)}</b></span><span>Reingewinn <b>${eur(jG)}</b></span></div>
-    <div class="small" style="margin-top:4px">Vor Einkommen-/Gewerbesteuer.${G.geschaetzt?" Löhne aus Verträgen und Arbeitszeiten, Sozialabgaben Arbeitgeber geschätzt (Minijob 31,17 %, sonst ca. 21 %).":""}</div>
-  </section>
-  <section class="card"><div class="spread"><h3>${plan.length?"Als Nächstes":"Tagesplan"}</h3><button class="btn sm" data-act="tab" data-tab="tickets">Alle ›</button></div>
-    ${plan.length?`<div class="wnplan">${plan.map(x=>`<button class="wnpl ${String(x.termin).slice(0,10)===heute?"heute":""}" data-act="openTicket" data-id="${esc(x._id)}"><b>${esc(zeit(x))}</b><span><span class="wnplt">${esc(x.titel||x.leistung||"Auftrag")}${x.kunde?.name?" · "+esc(x.kunde.name):""}</span><span class="small">${esc([x.kunde?.ort,(x.zugewiesen||[]).length?(x.zugewiesen.length+" Leute"):"noch niemand eingeteilt",x.angebot?eur(x.angebot):""].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div>`:`<p class="small">Keine Termine geplant. Termine trägst du im Auftrag ein.</p>`}
-  </section>
-  <div class="kpis">
+  const neu=t.filter(x=>x.status==="Neu").sort((a,b)=>String(b.erstellt).localeCompare(a.erstellt)).slice(0,5);
+  return `  <div class="kpis">
     <button class="kpi" data-act="tf" data-v="Neu"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/><path d="M21 6.7a11 11 0 0 0 -2.8 -3.7"/><path d="M3 6.7a11 11 0 0 1 2.8 -3.7"/></svg></i><span class="kpit"><b>${c("Neu")}</b><span>Neue Anfragen</span></span></button>
     <button class="kpi" data-act="tf" data-v="Angebot gesendet"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M14.5 11.4a2.6 2.9 0 1 0 0 4.2"/><path d="M9.5 13h3.5"/><path d="M9.5 14.9h3"/></svg></i><span class="kpit"><b>${c("Angebot gesendet")}</b><span>Angebot offen</span></span></button>
     <button class="kpi" data-act="tf" data-v="In Arbeit"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/></svg></i><span class="kpit"><b>${c("Angenommen")+c("In Arbeit")}</b><span>Angenommen / in Arbeit</span></span></button>
     <button class="kpi" data-act="tf" data-v="Erledigt"><i class="kpic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.2 7a6 7 0 1 0 0 10"/><path d="M13 10h-8m0 4h8"/><path d="M3 3l18 18"/></svg></i><span class="kpit"><b>${c("Erledigt")}</b><span>Erledigt, nicht bezahlt</span></span></button>
   </div>
+  <div class="card"><div class="spread"><h3>${MONATE[new Date().getMonth()]} ${new Date().getFullYear()}</h3><button class="btn sm" data-act="tab" data-tab="geld">Finanzen →</button></div>
+    <div class="kpis" style="margin-top:10px;grid-template-columns:repeat(3,1fr)">
+      <div><b style="font-size:20px;font-weight:300">${eur(ms.ein)}</b><div class="small">Einnahmen</div></div>
+      <div><b style="font-size:20px;font-weight:300">${eur(ms.aus)}</b><div class="small">Ausgaben</div></div>
+      <div><b style="font-size:20px;font-weight:300">${eur(ms.ein-ms.aus)}</b><div class="small">Ergebnis</div></div>
+    </div></div>
 `;
 }
 
