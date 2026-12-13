@@ -1212,6 +1212,8 @@ function belegForm(b){
    <div class="field full"><label>Notiz</label><input id="b_n" value="${esc(b.notiz||"")}" placeholder="z. B. Diesel Transporter, Kennzeichen"></div>
   </div>`;
 }
+/* Nie doppelt (14.12., Giyan): gleicher Beleg schon da? */
+function belegDoppelt(d){const k=h=>String(h||"").toLowerCase().replace(/[^a-z0-9äöüß]/g,"").slice(0,12);return list("belege").some(b=>!b.storniert&&b.datum===d.datum&&Math.abs((+b.brutto||0)-(+d.brutto||0))<0.01&&(!d.haendler||!b.haendler||k(b.haendler)===k(d.haendler)))}
 function readBeleg(){const v=id=>$("#"+id).value.trim();const brutto=num(v("b_b")),satz=num(v("b_s"))||0;
   return{datum:v("b_d"),haendler:v("b_h"),brutto,mwstSatz:satz,mwst:num(v("b_m"))??mwstOf(brutto,satz),kategorie:v("b_k"),zahlart:v("b_z"),ticketId:v("b_t"),notiz:v("b_n")}}
 async function scanAlt(ticketId){
@@ -1237,6 +1239,7 @@ async function scanAlt(ticketId){
   }catch(e){$("#kiSt").innerHTML=`KI konnte den Beleg nicht lesen${e&&e.code==="not_granted"?" (KI nicht freigegeben)":""}. Bitte von Hand ausfüllen.`}})();
   st.belegPos=null;
   $("#bGo").onclick=async()=>{const d=readBelegPos(readBeleg());if(!d.brutto&&!d.privat){toast("Bitte Betrag eintragen");return}if(istFest(d.datum)){toast("Dieser Monat ist festgeschrieben – bitte Datum prüfen oder im aktuellen Monat erfassen");return}
+    if(belegDoppelt(d)&&!confirm("Diesen Beleg gibt es schon (gleiches Datum, gleicher Betrag, gleicher Händler). Trotzdem speichern?")){closeSheet();toast("Schon vorhanden – nicht doppelt gespeichert");return}
     $("#bGo").disabled=true;$("#bGo").textContent="Wird gespeichert …";
     try{const aid=await upload(small);const nbid=await save("belege",null,{...d,bildId:aid,ki:kiOk,von:st.me,erstellt:nowIso()});if(isChef())setTimeout(()=>wgNachScan(nbid,d),700);
       if(d.ticketId)await logT(d.ticketId,`Beleg: ${d.haendler||d.kategorie} ${eur(d.brutto)}`);
@@ -2672,6 +2675,7 @@ async function scan(ticketId,opt={}){
       const pb=$("#pruefClaude");if(pb)pb.onclick=()=>{const P=window.__wnPruef;closeSheet();setTimeout(()=>scan(P.ticketId,{files:P.files,pre:{imgs:P.imgs,res:{v:P.claude}},kiAlt:P.ki,afterSave:opt.afterSave}),350)}}if(window.lernKat)lernKat(r);
   })();
   $("#bGo").onclick=async()=>{const d=readBelegPos(readBeleg());if(!d.brutto&&!d.privat){toast("Bitte Betrag eintragen");return}if(istFest(d.datum)){toast("Dieser Monat ist festgeschrieben – bitte Datum prüfen oder im aktuellen Monat erfassen");return}
+    if(belegDoppelt(d)&&!confirm("Diesen Beleg gibt es schon (gleiches Datum, gleicher Betrag, gleicher Händler). Trotzdem speichern?")){closeSheet();toast("Schon vorhanden – nicht doppelt gespeichert");return}
     $("#bGo").disabled=true;$("#bGo").textContent="Wird gespeichert …";
     try{const ids=[];for(const b of imgs)ids.push(await upload(b));
       await save("belege",null,{...d,bildId:ids[0],bildIds:ids,ki:kiOk,von:st.me,erstellt:nowIso(),...(kiR?{kiRoh:JSON.stringify(kiR).slice(0,8000),kiGeprueft:true}:{}),...(kiR?.miete?{miete:kiR.mietArt||true}:{})});
