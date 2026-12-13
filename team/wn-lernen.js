@@ -91,6 +91,11 @@ async function anlegen(it){
   return{id};
 }
 const fpOf=async f=>{ const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer()); return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join(""); };
+/* Lese-Gedächtnis (13.12.2026): ein Bon-Foto, das die KI schon gelesen hat, wird nie ein zweites Mal gelesen –
+   auch nicht nach Update, Neuladen oder erneutem Hochladen. Schlüssel = Fingerabdruck der Datei. */
+const LCK="joum_lesecache";
+function lcGet(fp){ if(!fp) return null; try{ return (JSON.parse(localStorage.getItem(LCK)||"{}")[fp])||null; }catch(e){ return null; } }
+function lcSet(fp,v){ if(!fp||!v) return; try{ const m=JSON.parse(localStorage.getItem(LCK)||"{}"); m[fp]={...v,_t:Date.now()}; const k=Object.keys(m); if(k.length>400) k.sort((a,b)=>(m[a]._t||0)-(m[b]._t||0)).slice(0,k.length-400).forEach(x=>delete m[x]); localStorage.setItem(LCK,JSON.stringify(m)); }catch(e){} }
 let zT=0;function zeig(){neu();clearTimeout(zT);zT=setTimeout(()=>{try{if(st.tab==="start"&&!document.querySelector("#bd.open,.sheet.open"))render()}catch(e){}},400)}
 async function sichern(){try{await iSet([...offen().map(i=>({id:i.id,file:i.file})),...tests().map(i=>({id:i.id,file:["warten","lesen"].includes(i.status)?i.file:null,test:true,status:i.status==="lesen"?"warten":i.status,testD:i.testD||null,grund:i.grund||"",fp:i.fp||""}))])}catch(e){}}
 async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(!x||S.items.some(i=>i.id===x.id))return;if(x.test){if(x.file||x.status!=="warten")S.items.push({id:x.id,file:x.file||null,status:x.status||"warten",test:true,testD:x.testD||null,grund:x.grund||"",fp:x.fp||"",fpAn:x.fp?1:0});return}if(x.file)S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
@@ -109,9 +114,9 @@ function neu(){document.querySelectorAll("#stapelBox,[data-stapelbox]").forEach(
 async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
   try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";neu();
     try{it.fp=it.fp||await fpOf(it.file)}catch(e){}
-    if(it.fp&&((!it.test&&list("belege").some(b=>b.bonFp===it.fp))||S.items.some(o=>o!==it&&o.fp===it.fp&&o.fpAn&&!!o.test===!!it.test&&o.status!=="fehler"))){it.status=it.test?"test-doppelt":"doppelt";it.grund="Gleiches Foto schon hochgeladen";it.pre=null;await sichern();zeig();continue}
+    if(it.fp&&((!it.test&&list("belege").some(b=>b.bonFp===it.fp))||S.items.some(o=>o!==it&&o.fp===it.fp&&o.fpAn&&!!o.test===!!it.test&&o.status!=="fehler"&&(it.test||["warten","lesen","bereit"].includes(o.status))))){it.status=it.test?"test-doppelt":"doppelt";it.grund="Gleiches Foto schon hochgeladen";it.pre=null;await sichern();zeig();continue}
     it.fpAn=1;
-    try{const imgs=[await compress(it.file,1600)];const res=await wnBelegLesen([it.file],imgs);it.pre={imgs,res};
+    try{const imgs=[await compress(it.file,1600)];const C=lcGet(it.fp);const res=C||await wnBelegLesen([it.file],imgs);if(!C&&res&&!res.err)lcSet(it.fp,res);it.pre={imgs,res};
       if(res?.err)it.status="fehler";
       else if(it.verwerfen){it.status="uebersprungen";it.pre=null}else{const e=await anlegen(it);if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
     }catch(e){it.status="fehler"}await sichern();zeig()}}
