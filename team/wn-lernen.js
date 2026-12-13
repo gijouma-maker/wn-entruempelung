@@ -120,7 +120,7 @@ async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
     try{it.fp=it.fp||await zeitW(fpOf(it.file),30000,"Fingerabdruck hängt")}catch(e){}
     if(it.fp&&((!it.test&&list("belege").some(b=>b.bonFp===it.fp))||S.items.some(o=>o!==it&&o.fp===it.fp&&o.fpAn&&!!o.test===!!it.test&&o.status!=="fehler"&&(it.test||["warten","lesen","bereit"].includes(o.status))))){it.status=it.test?"test-doppelt":"doppelt";it.grund="Gleiches Foto schon hochgeladen";it.pre=null;await sichern();zeig();continue}
     it.fpAn=1;
-    try{const imgs=[await zeitW(compress(it.file,1600),60000,"Foto lässt sich nicht öffnen – übersprungen")];const C=lcGet(it.fp);it.t0=Date.now();const res=C||await Promise.race([wnBelegLesen([it.file],imgs),new Promise(r=>setTimeout(()=>r({err:"KI hat 5 Minuten nicht geantwortet – übersprungen"}),300000))]);if(!C){S.zeiten=(S.zeiten||[]).concat([Date.now()-it.t0]).slice(-10)}if(!C&&res&&!res.err)lcSet(it.fp,res);it.pre={imgs,res};
+    try{let imgs=[await zeitW(compress(it.file,1600),60000,"Foto lässt sich nicht öffnen – übersprungen")];if(window.bonZuschnitt&&/jpe?g/i.test(imgs[0]?.type||"")){try{imgs=[await zeitW(window.bonZuschnitt(imgs[0]),20000,"Zuschneiden hängt")]}catch(e){}};const C=lcGet(it.fp);it.t0=Date.now();const res=C||await Promise.race([wnBelegLesen([it.file],imgs),new Promise(r=>setTimeout(()=>r({err:"KI hat 5 Minuten nicht geantwortet – übersprungen"}),300000))]);if(!C){S.zeiten=(S.zeiten||[]).concat([Date.now()-it.t0]).slice(-10)}if(!C&&res&&!res.err)lcSet(it.fp,res);it.pre={imgs,res};
       if(res?.err)it.status="fehler";
       else if(it.verwerfen){it.status="uebersprungen";it.pre=null}else{const e=await zeitW(anlegen(it),90000,"Speichern hängt – übersprungen");if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
     }catch(e){it.status="fehler";it.grund=(e&&e.message)||"Fehler"}await sichern();zeig()}}
@@ -161,6 +161,9 @@ function teilenFenster(g){const files=(g.files||[]).filter(f=>/^image\//.test(f.
   if(st.role==="kunde"){toast("Belege können nur Chef und Mitarbeiter teilen");return}
   try{const g=await window.joumGeteilt();if(g)teilenFenster(g)}catch(e){toast("Teilen fehlgeschlagen")}})();
 window.__wnTeilenTest=teilenFenster;
+/* Kassenbons im Stapel automatisch zuschneiden + gerade rücken (lokal, ohne KI) – wie JoumHome (13.12.) */
+window.bonZuschnitt=async function(b){try{const img=await loadImg(b),q=localQuad(img);if(!q)return b;const W=img.width,H=img.height,cx=q.reduce((s,p)=>s+p[0],0)/4,cy=q.reduce((s,p)=>s+p[1],0)/4;
+  return await canvasBlob(warpDoc(img,q.map(p=>[Math.max(0,Math.min(W-1,(cx+(p[0]-cx)*1.02)*W)),Math.max(0,Math.min(H-1,(cy+(p[1]-cy)*1.02)*H))])))}catch(e){return b}};
 /* Probelauf direkt von der Belege-Seite (13.12.2026) */
 document.addEventListener("change",async e=>{if(e.target&&e.target.id==="belViele"){const fs=[...e.target.files].slice(0,200);e.target.value="";if(!fs.length)return;await laden();fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();toast(`${fs.length} Bons – KI liest im Hintergrund …`);render();arbeiten()}});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="belTest"){const fs=[...e.target.files];e.target.value="";if(!fs.length)return;laden().then(()=>{probeStart(fs);WNL.stapelOpen()})}});
