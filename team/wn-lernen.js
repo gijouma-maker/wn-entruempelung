@@ -105,7 +105,7 @@ function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
   <button class="btn pri big" data-act="stapelPruefen" ${z("bereit")?"":"disabled"}>Unsichere prüfen (${z("bereit")})</button>
   ${z("warten")?`<button class="btn big" style="width:100%;margin-top:8px" data-act="stapelStop">⏹ Stapel stoppen (${z("warten")} wartende verwerfen)</button>`:""}
   ${offen().slice(0,60).map(i=>{const v=i.pre?.res?.v;return `<div class="card"><div class="spread"><b>Bon ${S.items.indexOf(i)+1}${v?.haendler?` · ${E(v.haendler)}`:""}</b><span class="small">${TX[i.status]}${i.grund&&i.status==="bereit"?` · ${E(i.grund)}`:""}</span></div>${v?`<div class="small">${v.gesamt!=null?eurX(v.gesamt):""} ${v.datum?D(v.datum):""}</div>`:""}<div class="row"><button class="btn sm" data-act="stapelSkip" data-id="${i.id}">Überspringen</button>${i.status==="bereit"||i.status==="fehler"?`<button class="btn sm" data-act="stapelEinzeln" data-id="${i.id}">Öffnen</button>`:""}</div></div>`}).join("")}`}
-function neu(){const b=document.getElementById("stapelBox");if(b)b.innerHTML=box()}
+function neu(){document.querySelectorAll("#stapelBox,[data-stapelbox]").forEach(b=>b.innerHTML=box())}
 async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
   try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";neu();
     try{it.fp=it.fp||await fpOf(it.file)}catch(e){}
@@ -118,7 +118,7 @@ async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
   finally{S.laeuft=false}
   const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
   if(tests().length&&!tests().some(i=>["warten","lesen"].includes(i.status)))toast(`🧪 Probelauf fertig: ${tests().filter(i=>i.status==="test-ok").length} würden gespeichert, ${tests().filter(i=>i.status==="test-pruefen").length} zum Prüfen – nichts gespeichert`);
-  if(S.items.some(i=>!i.test)&&!S.items.some(i=>["warten","lesen"].includes(i.status)))toast(`Belege fertig: ${z("gespeichert")} gespeichert${z("bereit")?`, ${z("bereit")} bitte prüfen`:""}${z("doppelt")?`, ${z("doppelt")} doppelt`:""}${z("fehler")?`, ${z("fehler")} nicht lesbar`:""} – siehe „Heute“`);zeig()}
+  if(S.items.some(i=>!i.test)&&!S.items.some(i=>["warten","lesen"].includes(i.status)))toast(`Belege fertig: ${z("gespeichert")} gespeichert${z("bereit")?`, ${z("bereit")} bitte prüfen`:""}${z("doppelt")?`, ${z("doppelt")} doppelt`:""}${z("fehler")?`, ${z("fehler")} nicht lesbar`:""} – siehe „Belege“`);zeig()}
 /* Für „Heute“: Fortschritt + Prüfliste */
 window.wnStapelAufgaben=function(att){try{
   const R=S.items.filter(i=>!i.test),z=s=>R.filter(i=>i.status===s).length,n=R.length,off=z("warten")+z("lesen");
@@ -132,24 +132,12 @@ function oeffne(it){if(!it){toast("Stapel fertig ✓");setTimeout(()=>WNL.stapel
   scan("",{files:[it.file],pre:it.status==="bereit"?it.pre:null,afterSave:async()=>{it.status="gespeichert";it.pre=null;await sichern();oeffne(S.items.find(i=>i.status==="bereit"))}})}
 function probeStart(files){const fs=files.slice(0,100);if(!fs.length)return;fs.forEach((f,n)=>S.items.push({id:"t"+Date.now().toString(36)+n,file:f,status:"warten",test:true}));neu();toast(`🧪 Probelauf mit ${fs.length} Bons – es wird nichts gespeichert`);arbeiten()}
 /* Probelauf direkt von der Belege-Seite (13.12.2026) */
+document.addEventListener("change",async e=>{if(e.target&&e.target.id==="belViele"){const fs=[...e.target.files].slice(0,200);e.target.value="";if(!fs.length)return;await laden();fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();toast(`${fs.length} Bons – KI liest im Hintergrund …`);render();arbeiten()}});
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="belTest"){const fs=[...e.target.files];e.target.value="";if(!fs.length)return;laden().then(()=>{probeStart(fs);WNL.stapelOpen()})}});
 window.WNL={
-  stapelOpen:async()=>{await laden();
-    const prN=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)).length;
-    openSheet(`<div class="spread"><h2>Belege</h2><button class="btn sm" data-act="close">Schließen</button></div>
-    <button class="btn pri big" style="display:block;width:100%;margin-bottom:8px" data-act="scan">📷 Einen Bon fotografieren</button>
-    ${prN?`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>${prN} Beleg${prN>1?"e":""} kurz prüfen</b><button class="btn sm pri" data-act="stapelPruefliste">Jetzt prüfen</button></div>`:""}
-    <button class="btn big" style="display:block;width:100%;margin-bottom:10px" data-act="belegeKopie">📋 Für Claude kopieren</button>
-    <h3 style="margin:6px 0 4px">Viele Bons auf einmal</h3>
-    <div class="small" style="margin-bottom:8px">Bons vorher mit der Handy-Kamera fotografieren (ein Bon pro Foto, QR-Code mit drauf), hier alle auf einmal auswählen – bis zu 200. Die KI liest sie im Hintergrund, speichert sichere selbst und zeigt dir nur unsichere. Jede Korrektur landet im Lern-Speicher.</div>
-    <label class="btn big" style="display:block;text-align:center">📷 Fotos auswählen<input id="stapelIn" type="file" accept="image/*" multiple hidden></label>
-    <label class="btn big" style="display:block;text-align:center;margin-top:8px">🧪 Probelauf – nur testen, nichts speichern<input id="stapelTest" type="file" accept="image/*" multiple hidden></label>
-    <div class="small" style="margin:6px 0">Probelauf: z. B. Bons aus JoumHome nehmen – die KI liest sie und zeigt, was sie speichern würde. Nichts landet in den WN-Belegen (eigene Steuernummer).</div>
-    <div id="stapelBox">${box()}</div>
-    ${isChef()&&(list("belege").length||S.items.length)?`<div class="card" style="border:1px dashed #ef4444;margin-top:14px"><b>Alles zurücksetzen</b><div class="small" style="margin:4px 0 8px">Nur solange WN noch nicht richtig läuft: stoppt den Stapel und löscht <b>alle ${list("belege").length} Belege</b> in WN (z. B. versehentlich hochgeladene JoumHome-Bons). Der Lern-Speicher der KI bleibt.</div><button class="btn" style="width:100%;color:#ef4444;border-color:#ef4444" data-act="belegeReset">🗑 Alle Belege löschen und Stapel stoppen</button></div>`:""}`);
-    const inp=document.getElementById("stapelIn");if(inp)inp.onchange=async()=>{const fs=[...inp.files].slice(0,200);fs.forEach((f,n)=>S.items.push({id:Date.now().toString(36)+n+Math.random().toString(36).slice(2,5),file:f,status:"warten"}));await sichern();neu();toast(`${fs.length} Bons im Stapel – KI liest …`);arbeiten()};
-    const ti=document.getElementById("stapelTest");if(ti)ti.onchange=()=>{probeStart([...ti.files]);ti.value=""};
-    if(S.items.some(i=>i.status==="warten"))arbeiten()},
+  stapelOpen:async()=>{await laden();closeSheet();st.tab="belege";render();window.scrollTo(0,0);if(S.items.some(i=>i.status==="warten"))arbeiten()},
+  box:()=>S.items.length?box():"",
+
   belegeKopie:()=>{const T=tests(),pr=list("belege").filter(b=>b.pruefen&&(isChef()||b.von===st.me)),St=S.items.filter(i=>!i.test);
     const txt="WN-Belege "+new Date().toLocaleString("de-DE")+"\n\nZum Prüfen ("+pr.length+"):\n"+pr.map((b,n)=>`${n+1}: ${b.haendler||"?"} | ${(+b.brutto||0).toFixed(2)} | ${b.datum} | ${b.kategorie||""}${b.privat?` | privat ${(+b.privat).toFixed(2)}`:""}${(b.positionen||[]).length?` | ${b.positionen.length} Pos.`:""}`).join("\n")
       +(T.length?"\n\nProbelauf ("+T.length+"):\n"+T.map((i,n)=>{const d=i.testD;return `Bon ${n+1}: ${i.status}${d?` | ${d.haendler||"?"} | ${(+d.brutto||0).toFixed(2)} | ${d.datum} | ${d.kategorie||""}${d.privat?` | privat ${(+d.privat).toFixed(2)}`:""}`:""}${i.grund?` | ${i.grund}`:""}`}).join("\n"):"")
