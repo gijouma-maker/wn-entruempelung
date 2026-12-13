@@ -992,7 +992,7 @@ function vProfil(k,asChef){
    ${docs.length?`<div class="list" style="margin-top:10px">${docs.map(d=>{const ab=d.ablauf&&d.ablauf<today(),bald=d.ablauf&&!ab&&d.ablauf<new Date(Date.now()+60*864e5).toISOString().slice(0,10);return `<div class="item" style="flex-direction:row;align-items:center;gap:12px;cursor:default">${/pdf/i.test(d.typ_datei||"")?`<span class="kib">PDF</span>`:`<a href="${esc(blob(d.id))}" target="_blank" rel="noopener"><img src="${esc(blob(d.id))}" alt="${esc(d.art)}" style="width:52px;height:52px;border-radius:10px;object-fit:cover;display:block"></a>`}<div style="flex:1;min-width:0"><b>${esc(d.art)}</b><div class="meta">${d.ablauf?`gültig bis ${esc(fD(d.ablauf))}${ab?" · abgelaufen":bald?" · läuft bald ab":""} · `:""}hochgeladen ${esc(fD(d.t))}</div></div><a class="btn sm" href="${esc(blob(d.id))}" target="_blank" rel="noopener">Öffnen</a><button class="btn sm" data-act="dDel" data-k="${esc(k)}" data-id="${esc(d.id)}" aria-label="Dokument löschen">✕</button></div>`}).join("")}</div>`:`<div class="empty" style="margin-top:10px">Noch keine Dokumente.</div>`}</div>`;
 }
 async function pSave(k){const p=doc("profil",k)||{};await st.db.collection("profil").doc(k).set({...p,tel:$("#p_tel").value.trim(),mail:$("#p_mail").value.trim(),adresse:$("#p_adr").value.trim(),notfall:$("#p_not").value.trim(),geaendert:nowIso()});toast("Gespeichert")}
-function pickFile(accept){return new Promise(res=>{const i=document.createElement("input");i.type="file";i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
+function pickFile(accept){return new Promise(res=>{const i=document.createElement("input");i.type="file";i.accept=accept;i.multiple=true;i.onchange=async()=>{const fs=[...i.files];if(fs.length>1&&window.jhZusammenPdf){toast(fs.length+" Dateien werden ein PDF …");try{res(await window.jhZusammenPdf(fs));return}catch(e){}}res(fs[0]||null)};i.click()})} /* mehrere Fotos/PDFs → ein PDF (13.12.) */
 async function dAdd(k){
   const back=st.openMa;const f=await pickFile("image/*,application/pdf");if(!f)return;
   openSheet(`<div class="spread"><h2>Dokument hinzufügen</h2><button class="btn sm" data-act="close">Abbrechen</button></div>
@@ -2556,7 +2556,7 @@ function scanPages({multi=false,title="Scannen",tip=""}={}){
     <div class="scan-strip${multi?"":" one"}" id="scStrip"></div>
     <label class="btn ${multi?"pri":"pri"} scan-cam" for="scCam" id="scCamB">${CAMSVG}<span id="scCamL">Kamera öffnen</span></label>
     <input id="scCam" class="hide" type="file" accept="image/*" capture="environment">
-    <div class="row" style="justify-content:space-between;align-items:center"><label class="btn sm" for="scGal">Aus Galerie / Dateien wählen</label><input id="scGal" class="hide" type="file" accept="image/*,application/pdf,.pdf"${multi?" multiple":""}>
+    <div class="row" style="justify-content:space-between;align-items:center"><label class="btn sm" for="scGal">Aus Galerie / Dateien wählen</label><input id="scGal" class="hide" type="file" accept="image/*,application/pdf,.pdf" multiple data-selbst>
     <button class="btn pri" id="scDone" disabled>${multi?"Fertig":"Übernehmen"}</button></div>
     <div class="small">Wird automatisch gerade gerückt, zugeschnitten und gedreht. Tipp: Dokument auf einen dunklen Untergrund legen, gutes Licht.</div>`);
     SCAN_RES=()=>fin([]);
