@@ -100,7 +100,7 @@ let zT=0;function zeig(){neu();clearTimeout(zT);zT=setTimeout(()=>{try{if(st.tab
 async function sichern(){try{await iSet([...offen().map(i=>({id:i.id,file:i.file})),...tests().map(i=>({id:i.id,file:["warten","lesen"].includes(i.status)?i.file:null,test:true,status:i.status==="lesen"?"warten":i.status,testD:i.testD||null,grund:i.grund||"",fp:i.fp||""}))])}catch(e){}}
 async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(!x||S.items.some(i=>i.id===x.id))return;if(x.test){if(x.file||x.status!=="warten")S.items.push({id:x.id,file:x.file||null,status:x.status||"warten",test:true,testD:x.testD||null,grund:x.grund||"",fp:x.fp||"",fpAn:x.fp?1:0});return}if(x.file)S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
 const eurX=x=>window.eur?eur(x):(+x||0).toFixed(2)+" €";
-function eta(L){if(!L)return "";const z=S.zeiten||[];const lese=S.items.find(i=>i.status==="lesen"&&i.t0);const seit=lese?Math.round((Date.now()-lese.t0)/1000):0;const av=z.length?z.reduce((a,b)=>a+b,0)/z.length/1000:0;const mm=x=>x<60?Math.round(x)+" Sek.":Math.round(x/60)+" Min.";return `${lese?`KI liest gerade seit ${mm(seit)}`:""}${av?` · Ø ${mm(av)} je Bon · noch ca. ${mm(av*L)}`:""}`}
+function eta(L){if(!L)return "";const z=S.zeiten||[];const lese=S.items.find(i=>i.status==="lesen"&&i.t0);const seit=lese?Math.round((Date.now()-lese.t0)/1000):0;const av=z.length?z.reduce((a,b)=>a+b,0)/z.length/1000:0;const mm=x=>x<60?Math.round(x)+" Sek.":Math.round(x/60)+" Min.";return `${lese?`KI liest gerade seit ${mm(seit)}`:""}${av?` · Ø ${mm(av)} je Bon · noch ca. ${mm(Math.max(av-seit,30)+av*Math.max(L-1,0))}`:""}`}
 function testBox(){const T=tests();if(!T.length)return "";const z=s=>T.filter(i=>i.status===s).length,l=z("warten")+z("lesen");
   return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><span class="row" style="gap:6px"><button class="btn sm pri" data-act="belegeKopie">📋 Für Claude kopieren</button><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></span></div>
   <div class="small">${l?`${l} werden noch gelesen${eta(l)?" ("+eta(l)+")":""} · `:""}${z("test-ok")} würden automatisch gespeichert · ${z("test-pruefen")} müsstest du prüfen${z("test-doppelt")?` · ${z("test-doppelt")} schon vorhanden`:""}${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}. <b>Es wird nichts gespeichert.</b></div>
@@ -113,7 +113,7 @@ function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
   ${offen().slice(0,60).map(i=>{const v=i.pre?.res?.v;return `<div class="card"><div class="spread"><b>Bon ${S.items.indexOf(i)+1}${v?.haendler?` · ${E(v.haendler)}`:""}</b><span class="small">${TX[i.status]}${i.grund&&i.status==="bereit"?` · ${E(i.grund)}`:""}</span></div>${v?`<div class="small">${v.gesamt!=null?eurX(v.gesamt):""} ${v.datum?D(v.datum):""}</div>`:""}<div class="row"><button class="btn sm" data-act="stapelSkip" data-id="${i.id}">Überspringen</button>${i.status==="bereit"||i.status==="fehler"?`<button class="btn sm" data-act="stapelEinzeln" data-id="${i.id}">Öffnen</button>`:""}</div></div>`}).join("")}`}
 function neu(){document.querySelectorAll("#stapelBox,[data-stapelbox]").forEach(b=>b.innerHTML=box())}
 async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
-  try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";neu();
+  try{let it;while((it=S.items.find(i=>i.status==="warten"))){it.status="lesen";it.t0=Date.now();neu();
     try{it.fp=it.fp||await fpOf(it.file)}catch(e){}
     if(it.fp&&((!it.test&&list("belege").some(b=>b.bonFp===it.fp))||S.items.some(o=>o!==it&&o.fp===it.fp&&o.fpAn&&!!o.test===!!it.test&&o.status!=="fehler"&&(it.test||["warten","lesen","bereit"].includes(o.status))))){it.status=it.test?"test-doppelt":"doppelt";it.grund="Gleiches Foto schon hochgeladen";it.pre=null;await sichern();zeig();continue}
     it.fpAn=1;
@@ -198,5 +198,6 @@ window.WNL={
   lernLeeren:async()=>{if(!confirm("Lern-Speicher wirklich leeren?"))return;L={e:[],n:{},k:{}};try{localStorage.removeItem("wn_lernen");await st.db.doc("einstellungen/lernen").set(L)}catch(e){}toast("Lern-Speicher geleert");WNL.lernOpen()}
 };
 setTimeout(async()=>{try{await laden();if(S.items.length){toast(`${S.items.length} Bons im Stapel – KI liest weiter`);arbeiten()}}catch(e){}},5000);
-})();
+/* Anzeige „KI liest gerade seit …“ alle 15 Sek. auffrischen (innerhalb des Moduls, sonst kennt es S nicht – Fehler 13.12.) */
 setInterval(function(){try{if(S.items.some(function(i){return i.status==="lesen"}))neu()}catch(e){}},15000);
+})();
