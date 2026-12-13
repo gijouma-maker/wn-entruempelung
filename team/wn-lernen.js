@@ -100,9 +100,10 @@ let zT=0;function zeig(){neu();clearTimeout(zT);zT=setTimeout(()=>{try{if(st.tab
 async function sichern(){try{await iSet([...offen().map(i=>({id:i.id,file:i.file})),...tests().map(i=>({id:i.id,file:["warten","lesen"].includes(i.status)?i.file:null,test:true,status:i.status==="lesen"?"warten":i.status,testD:i.testD||null,grund:i.grund||"",fp:i.fp||""}))])}catch(e){}}
 async function laden(){if(S.geladen)return;S.geladen=true;try{const l=await iGet();(l||[]).forEach(x=>{if(!x||S.items.some(i=>i.id===x.id))return;if(x.test){if(x.file||x.status!=="warten")S.items.push({id:x.id,file:x.file||null,status:x.status||"warten",test:true,testD:x.testD||null,grund:x.grund||"",fp:x.fp||"",fpAn:x.fp?1:0});return}if(x.file)S.items.push({id:x.id,file:x.file,status:"warten"})})}catch(e){}}
 const eurX=x=>window.eur?eur(x):(+x||0).toFixed(2)+" €";
+function eta(L){if(!L)return "";const z=S.zeiten||[];const lese=S.items.find(i=>i.status==="lesen"&&i.t0);const seit=lese?Math.round((Date.now()-lese.t0)/1000):0;const av=z.length?z.reduce((a,b)=>a+b,0)/z.length/1000:0;const mm=x=>x<60?Math.round(x)+" Sek.":Math.round(x/60)+" Min.";return `${lese?`KI liest gerade seit ${mm(seit)}`:""}${av?` · Ø ${mm(av)} je Bon · noch ca. ${mm(av*L)}`:""}`}
 function testBox(){const T=tests();if(!T.length)return "";const z=s=>T.filter(i=>i.status===s).length,l=z("warten")+z("lesen");
   return `<div class="card" style="border:1px dashed #f59e0b"><div class="spread"><b>🧪 Probelauf: ${T.length} Bons</b><span class="row" style="gap:6px"><button class="btn sm pri" data-act="belegeKopie">📋 Für Claude kopieren</button><button class="btn sm" data-act="stapelTestLeeren">Probelauf löschen</button></span></div>
-  <div class="small">${l?`${l} werden noch gelesen · `:""}${z("test-ok")} würden automatisch gespeichert · ${z("test-pruefen")} müsstest du prüfen${z("test-doppelt")?` · ${z("test-doppelt")} schon vorhanden`:""}${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}. <b>Es wird nichts gespeichert.</b></div>
+  <div class="small">${l?`${l} werden noch gelesen${eta(l)?" ("+eta(l)+")":""} · `:""}${z("test-ok")} würden automatisch gespeichert · ${z("test-pruefen")} müsstest du prüfen${z("test-doppelt")?` · ${z("test-doppelt")} schon vorhanden`:""}${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}. <b>Es wird nichts gespeichert.</b></div>
   ${T.slice(0,80).map((i,n)=>{const d=i.testD;return `<div class="small" style="padding:6px 0;border-top:1px solid rgba(128,128,128,.2)"><b>Bon ${n+1}</b> · ${TX[i.status]||i.status}${d?` · ${E(d.haendler||"")} ${eurX(d.brutto)} · ${D(d.datum)} · ${E(d.kategorie||"")}${d.privat?` · − ${eurX(d.privat)} privat`:""}`:""}${i.grund&&i.status!=="test-ok"?` · ${E(i.grund)}`:""}</div>`}).join("")}</div>`}
 function box(){const z=s=>S.items.filter(i=>i.status===s&&!i.test).length;
   return testBox()+`<div class="card"><div class="spread"><b>${S.items.filter(i=>!i.test).length} Bons im Stapel</b><span class="small">${z("bereit")} bereit</span></div><div class="small">${z("warten")+z("lesen")} warten auf die KI · ${z("gespeichert")} gespeichert${z("fehler")?` · ${z("fehler")} nicht lesbar`:""}</div></div>
@@ -116,7 +117,7 @@ async function arbeiten(){if(S.laeuft)return;S.laeuft=true;
     try{it.fp=it.fp||await fpOf(it.file)}catch(e){}
     if(it.fp&&((!it.test&&list("belege").some(b=>b.bonFp===it.fp))||S.items.some(o=>o!==it&&o.fp===it.fp&&o.fpAn&&!!o.test===!!it.test&&o.status!=="fehler"&&(it.test||["warten","lesen","bereit"].includes(o.status))))){it.status=it.test?"test-doppelt":"doppelt";it.grund="Gleiches Foto schon hochgeladen";it.pre=null;await sichern();zeig();continue}
     it.fpAn=1;
-    try{const imgs=[await compress(it.file,1600)];const C=lcGet(it.fp);const res=C||await wnBelegLesen([it.file],imgs);if(!C&&res&&!res.err)lcSet(it.fp,res);it.pre={imgs,res};
+    try{const imgs=[await compress(it.file,1600)];const C=lcGet(it.fp);it.t0=Date.now();const res=C||await Promise.race([wnBelegLesen([it.file],imgs),new Promise(r=>setTimeout(()=>r({err:"KI hat 5 Minuten nicht geantwortet – übersprungen"}),300000))]);if(!C){S.zeiten=(S.zeiten||[]).concat([Date.now()-it.t0]).slice(-10)}if(!C&&res&&!res.err)lcSet(it.fp,res);it.pre={imgs,res};
       if(res?.err)it.status="fehler";
       else if(it.verwerfen){it.status="uebersprungen";it.pre=null}else{const e=await anlegen(it);if(e.test){it.status="test-ok";it.testD=e.d;it.pre=null}else if(it.test&&e.pruefen){it.status="test-pruefen";it.grund=e.pruefen;it.pre=null}else if(it.test&&e.doppelt){it.status="test-doppelt";it.pre=null}else if(e.id){it.status="gespeichert";it.pre=null}else if(e.doppelt){it.status="doppelt";it.pre=null}else{it.status="bereit";it.grund=e.pruefen||""}}
     }catch(e){it.status="fehler"}await sichern();zeig()}}
@@ -198,3 +199,4 @@ window.WNL={
 };
 setTimeout(async()=>{try{await laden();if(S.items.length){toast(`${S.items.length} Bons im Stapel – KI liest weiter`);arbeiten()}}catch(e){}},5000);
 })();
+setInterval(function(){try{if(S.items.some(function(i){return i.status==="lesen"}))neu()}catch(e){}},15000);
